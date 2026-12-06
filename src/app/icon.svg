@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Purple Christmas">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7B2CBF"/>
+      <stop offset="1" stop-color="#2E174B"/>
+    </linearGradient>
+    <linearGradient id="star" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F3DCA4"/>
+      <stop offset="1" stop-color="#E8C878"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#bg)"/>
+  <path d="M32 9l5.2 14.3L51 28.5l-13.8 5.2L32 48l-5.2-14.3L13 28.5l13.8-5.2z" fill="url(#star)"/>
+  <circle cx="32" cy="28.5" r="3.6" fill="#160D25"/>
+</svg>

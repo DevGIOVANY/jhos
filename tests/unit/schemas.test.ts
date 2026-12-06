@@ -1,0 +1,131 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  contentFormSchema,
+  dayUpdateSchema,
+  loginSchema,
+  parseContentConfig,
+} from "@/lib/schemas";
+
+describe("parseContentConfig", () => {
+  it("acepta un mensaje con firma", () => {
+    const result = parseContentConfig("message", { signature: "Con cariño" });
+    expect(result.success).toBe(true);
+  });
+
+  it("exige un archivo o una URL en una imagen", () => {
+    expect(parseContentConfig("image", { alt: "Foto" }).success).toBe(false);
+    expect(parseContentConfig("image", { url: "https://example.com/a.jpg" }).success).toBe(true);
+  });
+
+  it("rechaza URLs que no sean http/https", () => {
+    const result = parseContentConfig("image", { url: "javascript:alert(1)" });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error).toMatch(/http/i);
+    }
+  });
+
+  it("acepta un archivo de biblioteca aunque la URL llegue vacía", () => {
+    const result = parseContentConfig("image", {
+      assetId: "11111111-1111-4111-8111-111111111111",
+      url: "",
+      alt: "",
+      caption: "",
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("acepta un video de archivo con campos opcionales vacíos", () => {
+    const result = parseContentConfig("video", {
+      provider: "file",
+      assetId: "11111111-1111-4111-8111-111111111111",
+      url: "",
+      posterAssetId: "",
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("exige al menos una fotografía en una galería", () => {
+    expect(parseContentConfig("gallery", { layout: "grid", items: [] }).success).toBe(false);
+    expect(
+      parseContentConfig("gallery", {
+        layout: "grid",
+        items: [{ url: "https://example.com/a.jpg" }],
+      }).success,
+    ).toBe(true);
+  });
+
+  it("valida que la respuesta correcta exista entre las opciones", () => {
+    const invalid = parseContentConfig("experience", {
+      type: "question",
+      prompt: "¿Cuál es mi color favorito?",
+      options: ["Violeta", "Dorado"],
+      correctIndex: 2,
+      successMessage: "¡Exacto!",
+    });
+    expect(invalid.success).toBe(false);
+
+    const valid = parseContentConfig("experience", {
+      type: "question",
+      prompt: "¿Cuál es mi color favorito?",
+      options: ["Violeta", "Dorado"],
+      correctIndex: 0,
+      successMessage: "¡Exacto!",
+    });
+    expect(valid.success).toBe(true);
+  });
+
+  it("rechaza una experiencia con un tipo desconocido", () => {
+    expect(
+      parseContentConfig("experience", { type: "explosion", message: "boom" }).success,
+    ).toBe(false);
+  });
+
+  it("acepta una ruleta con dos premios", () => {
+    expect(
+      parseContentConfig("experience", { type: "roulette", prizes: ["Un abrazo", "Un café"] })
+        .success,
+    ).toBe(true);
+  });
+
+  it("acepta un cierre final con campos opcionales", () => {
+    expect(parseContentConfig("finale", { headline: "Gracias por todo" }).success).toBe(true);
+  });
+});
+
+describe("formularios", () => {
+  it("valida el login", () => {
+    expect(loginSchema.safeParse({ email: "no-es-correo", password: "123456" }).success).toBe(
+      false,
+    );
+    expect(loginSchema.safeParse({ email: "a@b.com", password: "123456" }).success).toBe(true);
+  });
+
+  it("valida el color de acento del día", () => {
+    const base = {
+      dayId: "11111111-1111-4111-8111-111111111111",
+      dayNumber: 1,
+      title: "Día uno",
+      teaser: "",
+      unlockAtLocal: "2026-12-01T00:00",
+      isSpecial: false,
+      isPublished: true,
+    };
+    expect(dayUpdateSchema.safeParse({ ...base, accent: "#c8a2e8" }).success).toBe(true);
+    expect(dayUpdateSchema.safeParse({ ...base, accent: "violeta" }).success).toBe(false);
+  });
+
+  it("valida el formulario de contenido", () => {
+    const result = contentFormSchema.safeParse({
+      dayId: "11111111-1111-4111-8111-111111111111",
+      dayNumber: 3,
+      kind: "message",
+      title: "",
+      body: "Hola",
+      configJson: "{}",
+      isPublished: true,
+    });
+    expect(result.success).toBe(true);
+  });
+});

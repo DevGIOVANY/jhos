@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CalendarHeart, Gift, LockKeyhole, Sparkles, Star, Music } from "lucide-react";
+import { ArrowRight, CalendarHeart, Gift, LockKeyhole, Sparkles, Star } from "lucide-react";
 
 import { CalendarGrid } from "@/components/site/calendar-grid";
 import { Countdown } from "@/components/site/countdown";
@@ -12,34 +12,6 @@ import { isServiceRoleConfigured } from "@/lib/env";
 import { addDaysToDateOnly, formatDateOnlyLong, formatDateLong } from "@/lib/dates";
 
 export const dynamic = "force-dynamic";
-
-// Mensajes BTS personalizados por día - TEMÁTICA PERSONAL
-const BTS_DAILY_MESSAGES: Record<number, string> = {
-  1: "24 días especiales para ti. Te espero cada noche como cuando haces compras y miras todo por completo.",
-  2: "Tu obra maestra profesional me inspira. Como cuando te esfuerzas por encontrar lo perfecto.",
-  3: "Bailariamos juntos de caporales. Mueve cada caderita, tu estilo es único.",
-  4: "En Curwen encontrarás tu rincón favorito. Tu espacio especial, como tu conexión contigo.",
-  5: "Chai Freestyle - tu energía característica me recuerda a J-Hope: siempre contagiosa.",
-  6: "RM y sus palabras: 'No importa qué camino tomes, siempre tendrás 24 razones para sonreír.'",
-  7: "J-Hope trae luz a cada día, igual que tú iluminas mi vida con tu sonrisa.",
-  8: "SUGA nos habla con sabiduría profunda. Como tú, siempre con autenticidad y estilo.",
-  9: "Fan de BTS y Hablas Good. Tus momentos favoritos valen más que oro.",
-  10: "Hablas Good siempre. Cada palabra tuya es como una melodía que me gusta mucho escuchar.",
-  11: "Jimin es nuestro manager del corazón. Igual que tú cuidas de los tuyos con tanto amor.",
-  12: "V crea arte en cada momento. Tu estilo único es tan especial como su arte.",
-  13: "Jin celebrando su cumpleaños especial. Tú también tienes tu día especial, tan valioso.",
-  14: "Tu carrera profesional de obstetra me inspira. Eres una obstra especial, una persona que lo admiro.",
-  15: "BTS y el ritmo perfecto. Como cuando bailas, tu música favorita es tu escape.",
-  16: "Tu color favorito es morado. En morado llevan tus sueños, tus compras y tu esencia única.",
-  17: "RM y su liderazgo inigualable. Tú también lideras con amor y dedicación.",
-  18: "J-Hope y su ritmo perfecto. Tu energía positiva es contagiosa y real.",
-  19: "SUGA con autenticidad. Tú siempre dices lo que piensas, con honestidad y corazón.",
-  20: "Hablas Good siempre. Cada conversación contigo es una joya que valoro profundamente.",
-  21: "Jungkook siendo nuestro maknae. Tú eres el maknae del corazón, tierno y especial.",
-  22: "Tu espacio en Curwen. Tu rincón favorito donde encuentras paz y inspiración.",
-  23: "V con su estilo único. Igual que tú, siempre con una mirada especial al mundo.",
-  24: "Sorpresa final: Eres una persona especial que yo ADORE profundamente. Te quiero mucho. Gracias por existir, por ser tanta cosa especial en mi vida."
-};
 
 export default async function HomePage() {
   if (!isServiceRoleConfigured()) {
@@ -82,12 +54,12 @@ export default async function HomePage() {
 
             <FadeIn delay={0.08}>
               <h1 className="mt-6 text-[2.7rem] leading-[0.95] tracking-tight text-white sm:text-6xl lg:text-[4.4rem]">
-                24 Días
+                24 Noches
                 <br />
-                <span className="display italic gold-text">de BTS</span>
+                <span className="display italic gold-text">de adviento</span>
                 <br />
                 <span className="text-[0.62em] font-light text-lavender/80">
-                  para {calendar.recipientName || "ti"}
+                  para {calendar.recipientName || "Jhoselyn"}
                 </span>
               </h1>
             </FadeIn>
@@ -107,7 +79,7 @@ export default async function HomePage() {
                 </Link>
                 {availableDay ? (
                   <Link href={`/dia/${availableDay.dayNumber}`} className="btn btn-ghost">
-                    <Music className="size-4" aria-hidden="true" />
+                    <Sparkles className="size-4" aria-hidden="true" />
                     Día {availableDay.dayNumber} disponible
                   </Link>
                 ) : (

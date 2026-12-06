@@ -14,12 +14,6 @@ const supabase = createClient(SUPABASE_URL, SERVICE_KEY, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 
-async function exec(sql, label) {
-  const { error } = await supabase.from('_dummy').select().throwOnError();
-  // We need to use POST to a valid endpoint - we'll use the REST API
-  console.log(`  ${label}... `);
-}
-
 async function main() {
   console.log('Creando esquema en Supabase...');
 

@@ -103,7 +103,7 @@ export function GiftReveal({
               </h2>
               <p className="relative mx-auto mt-3 max-w-sm text-sm leading-relaxed text-lavender/70">
                 {teaser ||
-                  "Una sorpresa pequeña, guardada con cuidado. Tómate tu tiempo: está hecha para que la disfrutes."}
+                  "Una canción especial, una historia especial. Tómate tu tiempo: está hecha para que la disfrutes."}
               </p>
 
               <button type="button" onClick={reveal} className="btn btn-primary relative mt-7" disabled={pending}>

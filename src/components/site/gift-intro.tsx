@@ -215,11 +215,10 @@ export function GiftIntro({
                 >
                   <h2 id="gift-intro-title" className="mt-2 text-4xl text-white sm:text-5xl">
                     Antes de empezar,{" "}
-                    <span className="display italic gold-text">respira</span>
+                    <span className="display italic gold-text">escucha</span>
                   </h2>
                   <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-lavender/70">
-                    Hay veinticuatro pequeñas historias esperando por ti. Una para cada noche de
-                    diciembre, hasta llegar al día más especial.
+                    Hay 24 canciones esperando por ti. Una para cada noche de diciembre, hasta llegar al día más especial.
                   </p>
                   <div className="mt-7 flex flex-col items-center gap-3">
                     <button type="button" onClick={openGift} className="btn btn-primary">

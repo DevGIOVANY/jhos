@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, CalendarDays, LockKeyhole, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, LockKeyhole, Sparkles, Music } from "lucide-react";
 
 import { ContentBlocks } from "@/components/day/content-blocks";
 import { Countdown } from "@/components/site/countdown";

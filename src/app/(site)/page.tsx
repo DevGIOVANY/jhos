@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CalendarHeart, Gift, LockKeyhole, Sparkles, Star } from "lucide-react";
+import { ArrowRight, CalendarHeart, Gift, LockKeyhole, Sparkles, Star, Music } from "lucide-react";
 
 import { CalendarGrid } from "@/components/site/calendar-grid";
 import { Countdown } from "@/components/site/countdown";
@@ -12,6 +12,34 @@ import { isServiceRoleConfigured } from "@/lib/env";
 import { addDaysToDateOnly, formatDateOnlyLong, formatDateLong } from "@/lib/dates";
 
 export const dynamic = "force-dynamic";
+
+// Mensajes BTS personalizados por día
+const BTS_DAILY_MESSAGES: Record<number, string> = {
+  1: "Bienvenido al inicio de 24 días de amor para BTS",
+  2: "RM siempre nos enseña a ser mejores",
+  3: "J-Hope trae luz a cada día",
+  4: "Jin es la calidez del sol en primavera",
+  5: "SUGA nos habla con sabiduría profunda",
+  6: "J-Hope enseña a bailar con alegría",
+  7: "Jungkook es la joya del grupo",
+  8: "Jimin es nuestro manager del corazón",
+  9: "V crea arte en cada momento",
+  10: "RM y sus palabras que nos inspiran",
+  11: "J-Hope con su energía contagiosa",
+  12: "SUGA con sus frases profundas",
+  13: "Jin celebrando su cumpleaños especial",
+  14: "Jungkook y sus momentos únicos",
+  15: "Jimin siempre cuida del grupo",
+  16: "V con su arte y belleza natural",
+  17: "RM y su liderazgo inigualable",
+  18: "J-Hope y su ritmo perfecto",
+  19: "SUGA con su autenticidad",
+  20: "Jin iluminando nuestras vidas",
+  21: "Jungkook siendo nuestro maknae",
+  22: "Jimin siempre sonriendo",
+  23: "V con su estilo único",
+  24: "El día especial - 24 días de amor"
+};
 
 export default async function HomePage() {
   if (!isServiceRoleConfigured()) {
@@ -54,12 +82,12 @@ export default async function HomePage() {
 
             <FadeIn delay={0.08}>
               <h1 className="mt-6 text-[2.7rem] leading-[0.95] tracking-tight text-white sm:text-6xl lg:text-[4.4rem]">
-                Una Navidad
+                24 Días
                 <br />
-                <span className="display italic purple-text">en tonos violeta</span>
+                <span className="display italic gold-text">de BTS</span>
                 <br />
                 <span className="text-[0.62em] font-light text-lavender/80">
-                  hecha para {calendar.recipientName || "ti"}
+                  para {calendar.recipientName || "ti"}
                 </span>
               </h1>
             </FadeIn>
@@ -79,7 +107,7 @@ export default async function HomePage() {
                 </Link>
                 {availableDay ? (
                   <Link href={`/dia/${availableDay.dayNumber}`} className="btn btn-ghost">
-                    <Sparkles className="size-4" aria-hidden="true" />
+                    <Music className="size-4" aria-hidden="true" />
                     Día {availableDay.dayNumber} disponible
                   </Link>
                 ) : (

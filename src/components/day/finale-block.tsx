@@ -22,7 +22,7 @@ export function FinaleBlock({ content }: { content: Extract<DayContent, { kind: 
         Sorpresa final
       </p>
       {content.title && (
-        <h3 className="display relative mx-auto mt-3 max-w-xl text-3xl leading-tight text-white sm:text-4xl">
+        <h3 className="display relative mx-auto mt-3 max-w-xl text-3xl leading-tight text-cream sm:text-4xl">
           {content.title}
         </h3>
       )}
@@ -42,8 +42,8 @@ export function FinaleBlock({ content }: { content: Extract<DayContent, { kind: 
         </p>
       )}
       {content.signature && (
-        <p className="display relative mt-8 flex items-center justify-center gap-2 text-xl italic text-gold/90">
-          <Heart className="size-4" aria-hidden="true" fill="currentColor" />
+        <p className="script relative mt-8 flex items-center justify-center gap-2.5 text-3xl text-gold">
+          <Heart className="size-4 shrink-0" aria-hidden="true" fill="currentColor" />
           {content.signature}
         </p>
       )}

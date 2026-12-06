@@ -21,7 +21,7 @@ export function RichText({ text, className }: { text: string; className?: string
     .filter(Boolean);
 
   return (
-    <div className={cn("prose-soft whitespace-pre-line text-[15px] text-lilac/85 sm:text-base", className)}>
+    <div className={cn("prose-soft whitespace-pre-line text-[15px] text-cream/90 sm:text-base", className)}>
       {paragraphs.map((paragraph, index) => (
         <p key={index}>{renderInline(paragraph)}</p>
       ))}

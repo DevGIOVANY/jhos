@@ -39,6 +39,7 @@ export function GiftIntro({
       // noop
     }
     setVisible(false);
+    window.dispatchEvent(new CustomEvent("pc:gift-intro-closed"));
   };
 
   useEffect(() => {

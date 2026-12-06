@@ -1,10 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, LockKeyhole, Sparkles, Star } from "lucide-react";
 
+import { DayBurstLink } from "@/components/site/day-burst-link";
+import { useStarBurst } from "@/components/site/star-burst";
 import { formatDayShort, formatDateLong } from "@/lib/dates";
 import type { PublicDay } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -19,7 +20,13 @@ function DayIcon({ day }: { day: PublicDay }) {
   return <Sparkles className="size-3.5 text-lilac" aria-hidden="true" />;
 }
 
-function DayCard({ day, onLocked }: { day: PublicDay; onLocked: (day: PublicDay) => void }) {
+function DayCard({
+  day,
+  onLocked,
+}: {
+  day: PublicDay;
+  onLocked: (day: PublicDay, event: React.MouseEvent<HTMLButtonElement>) => void;
+}) {
   const isLocked = day.status === "locked";
   const isOpened = day.status === "opened";
   const isAvailable = day.status === "available";
@@ -117,9 +124,9 @@ function DayCard({ day, onLocked }: { day: PublicDay; onLocked: (day: PublicDay)
     return (
       <button
         type="button"
-        onClick={() => onLocked(day)}
+        onClick={(event) => onLocked(day, event)}
         aria-label={`Día ${day.dayNumber}, bloqueado. Se abre el ${formatDateLong(day.unlockAt)}`}
-        className="group block h-full w-full cursor-not-allowed rounded-2xl text-left"
+        className="group block h-full w-full cursor-not-allowed rounded-2xl text-left active:scale-[0.97]"
       >
         {inner}
       </button>
@@ -127,19 +134,20 @@ function DayCard({ day, onLocked }: { day: PublicDay; onLocked: (day: PublicDay)
   }
 
   return (
-    <Link
+    <DayBurstLink
       href={`/dia/${day.dayNumber}`}
       aria-label={`Abrir el día ${day.dayNumber}${day.title ? `: ${day.title}` : ""}`}
-      className="group block h-full w-full rounded-2xl"
+      className="group block h-full w-full rounded-2xl active:scale-[0.96]"
     >
       {inner}
-    </Link>
+    </DayBurstLink>
   );
 }
 
 export function CalendarGrid({ days }: { days: PublicDay[] }) {
   const [notice, setNotice] = useState<string | null>(null);
   const timeoutRef = useRef<number | null>(null);
+  const { triggerFromEvent } = useStarBurst();
 
   useEffect(() => {
     return () => {
@@ -147,7 +155,8 @@ export function CalendarGrid({ days }: { days: PublicDay[] }) {
     };
   }, []);
 
-  const handleLocked = (day: PublicDay) => {
+  const handleLocked = (day: PublicDay, event: React.MouseEvent<HTMLButtonElement>) => {
+    triggerFromEvent(event, "normal");
     setNotice(`El día ${day.dayNumber} se abrirá el ${formatDateLong(day.unlockAt)}.`);
     if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
     timeoutRef.current = window.setTimeout(() => setNotice(null), 4200);

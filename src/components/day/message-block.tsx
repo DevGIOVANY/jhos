@@ -16,7 +16,7 @@ export function MessageBlock({ content }: { content: Extract<DayContent, { kind:
         strokeWidth={1}
       />
       {content.title && (
-        <h3 className="relative max-w-lg text-2xl leading-tight text-white sm:text-3xl">
+        <h3 className="relative max-w-lg text-2xl leading-tight text-cream sm:text-3xl">
           {content.title}
         </h3>
       )}
@@ -24,7 +24,7 @@ export function MessageBlock({ content }: { content: Extract<DayContent, { kind:
         <RichText text={content.body} />
       </div>
       {content.signature && (
-        <p className="display relative mt-7 text-xl italic text-gold/90">— {content.signature}</p>
+        <p className="script relative mt-7 text-3xl text-gold/95">— {content.signature}</p>
       )}
     </article>
   );

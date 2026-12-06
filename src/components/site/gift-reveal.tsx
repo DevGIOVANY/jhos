@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowDown, Gift, Sparkles } from "lucide-react";
 
 import { markDayOpenedAction } from "@/app/actions";
+import { useStarBurst } from "@/components/site/star-burst";
 import { cn } from "@/lib/utils";
 
 export function GiftReveal({
@@ -24,6 +25,7 @@ export function GiftReveal({
   const [overlayVisible, setOverlayVisible] = useState(false);
   const [pending, startTransition] = useTransition();
   const reduceMotion = useReducedMotion();
+  const { triggerFromEvent } = useStarBurst();
 
   useEffect(() => {
     let locallyRevealed = false;
@@ -37,7 +39,8 @@ export function GiftReveal({
     return () => window.clearTimeout(timer);
   }, [alreadyOpened, storageKey]);
 
-  const reveal = () => {
+  const reveal = (event: React.MouseEvent<HTMLButtonElement>) => {
+    triggerFromEvent(event, "grand");
     setOverlayVisible(false);
     try {
       window.sessionStorage.setItem(storageKey, "1");

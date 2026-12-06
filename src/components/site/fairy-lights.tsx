@@ -3,11 +3,12 @@ import { cn } from "@/lib/utils";
 const BULBS = Array.from({ length: 24 }, (_, index) => {
   const x = 20 + index * 50;
   const y = 18 + Math.sin(index * 0.72) * 9;
+  const palette = ["#f0cf7b", "#f3e8ff", "#e06b82", "#d6b8f2", "#64b687"];
   return {
     id: index,
     x,
     y,
-    color: index % 7 === 0 ? "#e8c878" : index % 3 === 0 ? "#e9d5ff" : "#c8a2e8",
+    color: palette[index % palette.length] ?? "#f0cf7b",
     delay: (index % 6) * 0.35,
   };
 });

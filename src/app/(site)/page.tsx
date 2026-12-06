@@ -7,6 +7,7 @@ import { FadeIn } from "@/components/ui/fade-in";
 import { ProgressRing } from "@/components/site/progress-ring";
 import { SetupNotice } from "@/components/site/setup-notice";
 import { GiftIntro } from "@/components/site/gift-intro";
+import { DayBurstLink } from "@/components/site/day-burst-link";
 import { getPublicCalendar } from "@/lib/data/public";
 import { isServiceRoleConfigured } from "@/lib/env";
 import { addDaysToDateOnly, formatDateOnlyLong, formatDateLong } from "@/lib/dates";
@@ -53,12 +54,11 @@ export default async function HomePage() {
             </FadeIn>
 
             <FadeIn delay={0.08}>
-              <h1 className="mt-6 text-[2.7rem] leading-[0.95] tracking-tight text-white sm:text-6xl lg:text-[4.4rem]">
-                24 Noches
+              <h1 className="mt-6 text-[2.7rem] leading-[0.98] tracking-tight text-cream sm:text-6xl lg:text-[4.4rem]">
+                Navidad{" "}
+                <span className="display italic gold-text">en morado</span>
                 <br />
-                <span className="display italic gold-text">de adviento</span>
-                <br />
-                <span className="text-[0.62em] font-light text-lavender/80">
+                <span className="script text-[0.78em] text-lavender/95">
                   para {calendar.recipientName || "Jhoselyn"}
                 </span>
               </h1>
@@ -78,10 +78,10 @@ export default async function HomePage() {
                   Abrir el calendario
                 </Link>
                 {availableDay ? (
-                  <Link href={`/dia/${availableDay.dayNumber}`} className="btn btn-ghost">
+                  <DayBurstLink href={`/dia/${availableDay.dayNumber}`} className="btn btn-ghost">
                     <Sparkles className="size-4" aria-hidden="true" />
                     Día {availableDay.dayNumber} disponible
-                  </Link>
+                  </DayBurstLink>
                 ) : (
                   <Link href="/final" className="btn btn-ghost">
                     <Star className="size-4" aria-hidden="true" />
@@ -204,9 +204,9 @@ export default async function HomePage() {
           <div className="mt-7 grid gap-4 sm:grid-cols-3">
             {recent.map((day, index) => (
               <FadeIn key={day.id} delay={index * 0.06}>
-                <Link
+                <DayBurstLink
                   href={`/dia/${day.dayNumber}`}
-                  className="glass group flex h-full flex-col justify-between rounded-2xl p-5 transition hover:-translate-y-1 hover:border-lavender/35"
+                  className="glass group flex h-full flex-col justify-between rounded-2xl p-5 transition hover:-translate-y-1 hover:border-lavender/35 active:scale-[0.97]"
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-[9px] font-bold uppercase tracking-[0.24em] text-lavender/45">
@@ -220,7 +220,7 @@ export default async function HomePage() {
                   <p className="mt-3 inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-lavender/50 transition group-hover:text-lavender">
                     Volver a abrir <ArrowRight className="size-3" aria-hidden="true" />
                   </p>
-                </Link>
+                </DayBurstLink>
               </FadeIn>
             ))}
           </div>

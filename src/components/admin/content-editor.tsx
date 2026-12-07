@@ -700,7 +700,21 @@ export function ContentEditor({
                             copy[index] = { ...card, back: event.target.value };
                             update({ cards: copy });
                           }}
-                          placeholder="Mensaje al voltear"
+                          placeholder="Descripción al voltear"
+                        />
+                      </div>
+                      <div className="mt-2.5">
+                        <MediaPicker
+                          value={card.media}
+                          onChange={(next) => {
+                            const copy = [...cards];
+                            copy[index] = { ...card, media: next };
+                            update({ cards: copy });
+                          }}
+                          mediaOptions={mediaOptions.filter(
+                            (option) => option.mimeType?.startsWith("image/") || !option.mimeType,
+                          )}
+                          label="Imagen al voltear (opcional si usas ilustración)"
                         />
                       </div>
                     </div>

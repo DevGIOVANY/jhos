@@ -131,7 +131,7 @@ function FlipCards({ config }: { config: FlipCardsConfig }) {
               <div
                 className={cn(
                   "relative w-full [transform-style:preserve-3d]",
-                  hasRichCards ? "min-h-[21.5rem] sm:min-h-[22.5rem]" : "h-44",
+                  hasArtwork ? "min-h-[23rem] sm:min-h-[24rem]" : "h-44",
                   reduceMotion ? "transition-opacity duration-150" : "transition-transform duration-700",
                   !reduceMotion && isFlipped && "[transform:rotateY(180deg)]",
                 )}
@@ -144,24 +144,77 @@ function FlipCards({ config }: { config: FlipCardsConfig }) {
                     reduceMotion && isFlipped && "pointer-events-none opacity-0",
                   )}
                 >
-                  {hasArtwork ? (
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="chip border-gold/30 text-[9px] text-gold/90">
-                          {card.badge || `Escena ${String(index + 1).padStart(2, "0")}`}
-                        </span>
-                        {isDiscovered ? (
-                          <Check className="size-3.5 text-gold" aria-hidden="true" />
-                        ) : (
-                          <Sparkles className="size-3.5 text-lavender/70" aria-hidden="true" />
-                        )}
-                      </div>
+                  <div className="flex items-center justify-between gap-2">
+                    {hasArtwork || card.badge ? (
+                      <span className="chip border-gold/30 text-[9px] text-gold/90">
+                        {card.badge || `Tarjeta ${String(index + 1).padStart(2, "0")}`}
+                      </span>
+                    ) : (
+                      <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-lavender/50">
+                        Tarjeta {String(index + 1).padStart(2, "0")}
+                      </span>
+                    )}
+                    {isDiscovered ? (
+                      <Check className="size-3.5 text-gold" aria-hidden="true" />
+                    ) : (
+                      <Sparkles className="size-4 text-gold/75" aria-hidden="true" />
+                    )}
+                  </div>
 
-                      <div className="relative mt-3 h-28 overflow-hidden rounded-xl border border-white/[0.08] bg-night/70">
+                  <div className="my-auto py-3">
+                    {card.title && (
+                      <h4
+                        className={cn(
+                          "display text-cream",
+                          hasArtwork ? "text-2xl leading-tight sm:text-[1.7rem]" : "mb-1.5 text-xl",
+                        )}
+                      >
+                        {card.title}
+                      </h4>
+                    )}
+                    <p
+                      className={cn(
+                        hasArtwork
+                          ? "mt-2 text-sm leading-relaxed text-lilac/85"
+                          : "display text-2xl leading-tight text-cream",
+                      )}
+                    >
+                      {card.front}
+                    </p>
+                  </div>
+
+                  <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-lavender/65 transition group-hover:text-gold">
+                    Toca para voltear →
+                  </span>
+                </div>
+
+                {/* Reverso: imagen + pequeña descripción */}
+                <div
+                  className={cn(
+                    "absolute inset-0 flex flex-col justify-between overflow-hidden rounded-2xl border border-gold/40 bg-gradient-to-br from-purple/40 via-deep/90 to-night/95 p-4 sm:p-5 shadow-card [backface-visibility:hidden]",
+                    !reduceMotion && "[transform:rotateY(180deg)]",
+                    reduceMotion && !isFlipped && "pointer-events-none opacity-0",
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-gold">
+                      <Heart className="size-3.5 shrink-0" aria-hidden="true" fill="currentColor" />
+                      {card.title || "Para ti"}
+                    </span>
+                    {card.badge && (
+                      <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-lavender/60">
+                        {card.badge}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="my-auto flex flex-col gap-3 py-2">
+                    {hasArtwork && (
+                      <div className="relative h-28 w-full overflow-hidden rounded-xl border border-white/15 bg-night/75 sm:h-32">
                         {card.media ? (
                           <Image
                             src={card.media.src}
-                            alt={card.media.alt || card.title || "Escena"}
+                            alt={card.media.alt || card.title || "Imagen de la tarjeta"}
                             fill
                             unoptimized
                             className="object-cover"
@@ -170,58 +223,14 @@ function FlipCards({ config }: { config: FlipCardsConfig }) {
                           <MovieCardArt theme={card.theme} />
                         )}
                       </div>
-
-                      {card.title && (
-                        <h4 className="display mt-3.5 text-2xl leading-tight text-cream">
-                          {card.title}
-                        </h4>
-                      )}
-                      <p className="mt-1.5 text-sm leading-relaxed text-lilac/85">{card.front}</p>
-                    </div>
-                  ) : (
-                    <>
-                      <Sparkles className="size-4 text-gold/70" aria-hidden="true" />
-                      <div>
-                        {card.title && (
-                          <p className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-gold/85">
-                            {card.title}
-                          </p>
-                        )}
-                        <p className="display text-2xl leading-tight text-cream">{card.front}</p>
-                      </div>
-                    </>
-                  )}
-
-                  <span className="mt-3 text-[9px] font-bold uppercase tracking-[0.2em] text-lavender/60 transition group-hover:text-gold">
-                    Toca para voltear →
-                  </span>
-                </div>
-
-                {/* Reverso */}
-                <div
-                  className={cn(
-                    "absolute inset-0 flex flex-col justify-between rounded-2xl border border-gold/35 bg-gradient-to-br from-purple/40 via-deep/85 to-night/95 p-5 shadow-card [backface-visibility:hidden]",
-                    !reduceMotion && "[transform:rotateY(180deg)]",
-                    reduceMotion && !isFlipped && "pointer-events-none opacity-0",
-                  )}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-gold">
-                      <Heart className="size-3.5" aria-hidden="true" fill="currentColor" />
-                      {card.title || "Para ti"}
-                    </span>
-                    {card.badge && (
-                      <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-lavender/55">
-                        {card.badge}
-                      </span>
                     )}
+
+                    <p className="text-xs leading-relaxed text-cream/95 sm:text-sm">
+                      {card.back}
+                    </p>
                   </div>
 
-                  <p className="my-auto py-3 text-sm leading-relaxed text-cream/95 sm:text-[15px]">
-                    {card.back}
-                  </p>
-
-                  <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-lavender/55">
+                  <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-lavender/60">
                     Toca para volver
                   </span>
                 </div>

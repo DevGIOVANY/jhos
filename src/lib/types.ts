@@ -47,6 +47,15 @@ export type ResolvedFlipCard = {
   media?: ResolvedMedia;
 };
 
+export type ResolvedConstellationStar = {
+  id: string;
+  label: string;
+  title: string;
+  message: string;
+  x: number;
+  y: number;
+};
+
 export type ResolvedExperience =
   | {
       type: "flip_cards";
@@ -54,6 +63,18 @@ export type ResolvedExperience =
       hint?: string;
       cards: ResolvedFlipCard[];
       finale?: {
+        headline: string;
+        message: string;
+        signature?: string;
+      };
+    }
+  | {
+      type: "constellation";
+      subtitle?: string;
+      constellationName?: string;
+      hint?: string;
+      stars: ResolvedConstellationStar[];
+      finale: {
         headline: string;
         message: string;
         signature?: string;

@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 
+import { Constellation } from "@/components/day/constellation";
 import { MovieCardArt } from "@/components/day/movie-card-art";
 import { useStarBurst } from "@/components/site/star-burst";
 import { RichText } from "@/components/ui/rich-text";
@@ -725,6 +726,9 @@ export function ExperienceBlock({
       <ExperienceHeader content={content} />
       <div className="relative">
         {experience.type === "flip_cards" && <FlipCards config={experience} />}
+        {experience.type === "constellation" && (
+          <Constellation config={experience} seedKey={content.id} />
+        )}
         {experience.type === "question" && <Question config={experience} />}
         {experience.type === "coupon" && <Coupon config={experience} />}
         {experience.type === "reveal" && <Reveal config={experience} />}

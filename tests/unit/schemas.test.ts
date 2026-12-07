@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { DAY_8_CONSTELLATION_CONFIG } from "@/lib/day8-constellation";
 import { DAY_8_FLIP_CARDS_CONFIG } from "@/lib/day8-movie";
 import {
   contentFormSchema,
@@ -110,6 +111,13 @@ describe("parseContentConfig", () => {
     if (day8.success && "cards" in day8.data) {
       expect(day8.data.cards).toHaveLength(4);
       expect(day8.data.finale?.headline).toBeTruthy();
+    }
+
+    const constellation = parseContentConfig("experience", DAY_8_CONSTELLATION_CONFIG);
+    expect(constellation.success).toBe(true);
+    if (constellation.success && "stars" in constellation.data) {
+      expect(constellation.data.stars).toHaveLength(5);
+      expect(constellation.data.finale.headline).toBeTruthy();
     }
   });
 });

@@ -218,8 +218,30 @@ export const puzzleConfigSchema = z.object({
   difficulty: z.enum(["easy", "normal"]).default("normal"),
 });
 
+export const constellationStarSchema = z.object({
+  id: z.string().trim().min(1).max(40),
+  label: z.string().trim().min(1, "Falta la etiqueta de la estrella").max(60),
+  title: z.string().trim().min(1, "Falta el título de la estrella").max(120),
+  message: z.string().trim().min(1, "Falta el mensaje de la estrella").max(1200),
+  x: z.number().min(8).max(92),
+  y: z.number().min(10).max(90),
+});
+
+export const constellationConfigSchema = z.object({
+  type: z.literal("constellation"),
+  subtitle: z.string().trim().max(260).optional(),
+  constellationName: z.string().trim().max(120).optional(),
+  hint: z.string().trim().max(200).optional(),
+  stars: z
+    .array(constellationStarSchema)
+    .min(3, "Añade al menos tres estrellas")
+    .max(8),
+  finale: flipCardsFinaleSchema,
+});
+
 export const experienceConfigSchema = z.discriminatedUnion("type", [
   flipCardsConfigSchema,
+  constellationConfigSchema,
   questionConfigSchema,
   couponConfigSchema,
   revealConfigSchema,
@@ -254,6 +276,7 @@ export type CouponConfig = z.infer<typeof couponConfigSchema>;
 export type RevealConfig = z.infer<typeof revealConfigSchema>;
 export type RouletteConfig = z.infer<typeof rouletteConfigSchema>;
 export type PuzzleConfig = z.infer<typeof puzzleConfigSchema>;
+export type ConstellationConfig = z.infer<typeof constellationConfigSchema>;
 export type ExperienceConfig = z.infer<typeof experienceConfigSchema>;
 export type FinaleConfig = z.infer<typeof finaleConfigSchema>;
 
@@ -341,6 +364,7 @@ export const CONTENT_CONFIG_TEMPLATES: Record<ContentKind, string> = {
 
 export const EXPERIENCE_LABELS: Record<ExperienceConfig["type"], string> = {
   flip_cards: "Tarjetas que se voltean",
+  constellation: "Constelación de estrellas",
   question: "Pregunta personalizada",
   coupon: "Cupón de experiencia",
   reveal: "Mensaje oculto",

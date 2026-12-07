@@ -111,6 +111,19 @@ function resolveExperience(
             }
           : undefined,
       };
+    case "constellation":
+      return {
+        type: "constellation",
+        subtitle: config.subtitle || undefined,
+        constellationName: config.constellationName || undefined,
+        hint: config.hint || undefined,
+        stars: config.stars,
+        finale: {
+          headline: config.finale.headline,
+          message: config.finale.message,
+          signature: config.finale.signature || undefined,
+        },
+      };
     case "question":
       return {
         type: "question",

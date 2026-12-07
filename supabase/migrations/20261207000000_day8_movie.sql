@@ -1,5 +1,5 @@
 -- =============================================================================
--- DÍA 8: «Si tu vida fuera una película...»
+-- DÍA 8: «Constelación de Jhoselyn»
 -- =============================================================================
 do $$
 declare
@@ -20,8 +20,8 @@ begin
 
   update public.advent_days
   set
-    title = 'Si tu vida fuera una película...',
-    teaser = 'Una historia llena de sueños, música, baile y momentos que merecen ser recordados.',
+    title = 'Constelación de Jhoselyn',
+    teaser = 'Cinco estrellas esperan en el cielo morado para encenderse con tu historia.',
     accent = '#7b2cbf',
     is_special = true,
     is_published = true
@@ -42,46 +42,59 @@ begin
     ) values (
       v_day_id,
       'experience',
-      'Si tu vida fuera una película...',
-      'Hoy tú eres la protagonista. Descubre las cuatro escenas que hacen única tu historia.',
+      'Constelación de Jhoselyn',
+      'Enciende cada estrella del cielo nocturno para unir lo que te hace única y descubrir el mensaje final.',
       '{
-        "type": "flip_cards",
-        "subtitle": "Hoy tú eres la protagonista. ¿Qué título tendría tu historia?",
-        "hint": "Toca cada escena para descubrir lo que guarda",
-        "cards": [
+        "type": "constellation",
+        "subtitle": "Cada estrella guarda una parte de ti. Tócalas para trazar tu propia constelación.",
+        "constellationName": "Constelación Jhoselyn",
+        "hint": "Toca las 5 estrellas en el cielo para unirlas",
+        "stars": [
           {
-            "badge": "Escena 01",
+            "id": "obstetra",
+            "label": "Obstetra valiente",
+            "title": "🩺 Obstetra valiente",
+            "message": "Estés en guardia, en la posta o lejos de casa haciendo tu SERUMS, enfrentas cada día con entereza y vocación. Cuidas vidas nuevas con una fuerza que admiro muchísimo.",
+            "x": 50,
+            "y": 19
+          },
+          {
+            "id": "army",
+            "label": "Tu lado ARMY",
             "title": "💜 Tu lado ARMY",
-            "front": "La música que siempre te acompaña.",
-            "back": "Hay canciones que no solamente escuchamos, sino que nos abrazan cuando más las necesitamos. Que nunca te falte esa música que te devuelve la sonrisa.",
-            "theme": "army"
+            "message": "Hay canciones de BTS que no solo se escuchan: abrazan el corazón cuando el día pesa. Que nunca te falte esa música morada que te devuelve la calma y la sonrisa.",
+            "x": 20,
+            "y": 44
           },
           {
-            "badge": "Escena 02",
-            "title": "💃 Tu lado Caporal",
-            "front": "Hay pasos que nunca se olvidan.",
-            "back": "Aunque hoy estés lejos de la pista, tu pasión sigue contigo. Que llegue pronto ese momento de volver a bailar, sentir la música y disfrutar cada zapateo.",
-            "theme": "caporal"
+            "id": "caporal",
+            "label": "Pasos de Caporal",
+            "title": "💃 Pasos de Caporal",
+            "message": "Aunque dejaste un poquito los ensayos por esta etapa, la fuerza del caporal sigue viva en ti. Pronto volverás a la pista a brillar con cada zapateo.",
+            "x": 80,
+            "y": 44
           },
           {
-            "badge": "Escena 03",
-            "title": "🇬🇧 Tu lado Aventurero",
-            "front": "Siempre hay algo nuevo por aprender.",
-            "back": "Cada palabra nueva, cada esfuerzo y cada pequeño avance cuentan. Sigue aprendiendo, creciendo y descubriendo todo lo que eres capaz de lograr.",
-            "theme": "adventurer"
+            "id": "curiosa",
+            "label": "Curiosa y alegre",
+            "title": "🇬🇧 Curiosa y alegre",
+            "message": "Entre tus ganas de seguir aprendiendo inglés, tu esfuerzo profesional y tus ratos de risa viendo Habla Good, siempre sabes encontrar luz incluso en semanas exigentes.",
+            "x": 28,
+            "y": 77
           },
           {
-            "badge": "Escena 04",
+            "id": "sonadora",
+            "label": "Tu lado Soñador",
             "title": "✨ Tu lado Soñador",
-            "front": "Tu historia todavía tiene muchas páginas.",
-            "back": "Sueña con volver a bailar, viajar, disfrutar de tus canciones favoritas y crecer como profesional. No dejes que los días difíciles te hagan olvidar todo lo bonito que todavía te espera.",
-            "theme": "dreamer"
+            "message": "Tu historia tiene todavía muchísimos capítulos hermosos por delante: metas cumplidas, viajes, baile, música y paz. Nunca dejes de creer en todo lo grande que mereces.",
+            "x": 72,
+            "y": 77
           }
         ],
         "finale": {
-          "headline": "Título de estreno: «Jhoselyn, valiente e inolvidable»",
-          "message": "Ya descubriste las cuatro escenas de tu película, y lo mejor es que cada una vive en ti. Entre guardias de SERUMS, música de BTS, pasos de caporales, risas con Habla Good y ganas infinitas de seguir aprendiendo, estás construyendo una historia enorme.\n\nNo importa cuán exigente sea un capítulo: siempre te voy a desear lo mejor, y aquí hay alguien celebrando cada paso que das.",
-          "signature": "Para la protagonista más especial"
+          "headline": "Todas tus estrellas brillan juntas: Jhoselyn",
+          "message": "Cuando unes tu valentía como obstetra, tu corazón ARMY, la energía del caporal, tu alegría auténtica y tus sueños, aparece la constelación más bonita de este cielo.\n\nNo importa cuán largo sea un turno del SERUMS: siempre te voy a desear lo mejor de la vida, hoy y en cada etapa que venga.",
+          "signature": "Con todo mi cariño y admiración"
         }
       }'::jsonb,
       0,

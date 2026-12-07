@@ -3,11 +3,11 @@ import { config as loadEnv } from "dotenv";
 import { createClient } from "@supabase/supabase-js";
 
 import {
-  DAY_8_CONTENT_BODY,
-  DAY_8_CONTENT_TITLE,
-  DAY_8_FLIP_CARDS_CONFIG,
-  DAY_8_META,
-} from "../src/lib/day8-movie";
+  DAY_8_CONSTELLATION_CONFIG,
+  DAY_8_CONSTELLATION_CONTENT_BODY,
+  DAY_8_CONSTELLATION_CONTENT_TITLE,
+  DAY_8_CONSTELLATION_META,
+} from "../src/lib/day8-constellation";
 import type { Database } from "../src/lib/database.types";
 
 loadEnv({ path: ".env.local", override: true });
@@ -40,7 +40,7 @@ async function main() {
     .from("advent_days")
     .select("id")
     .eq("calendar_id", calendar.id)
-    .eq("day_number", DAY_8_META.dayNumber)
+    .eq("day_number", DAY_8_CONSTELLATION_META.dayNumber)
     .maybeSingle();
 
   if (dayError || !day) {
@@ -50,10 +50,10 @@ async function main() {
   const { error: updateDayError } = await supabase
     .from("advent_days")
     .update({
-      title: DAY_8_META.title,
-      teaser: DAY_8_META.teaser,
-      accent: DAY_8_META.accent,
-      is_special: DAY_8_META.isSpecial,
+      title: DAY_8_CONSTELLATION_META.title,
+      teaser: DAY_8_CONSTELLATION_META.teaser,
+      accent: DAY_8_CONSTELLATION_META.accent,
+      is_special: DAY_8_CONSTELLATION_META.isSpecial,
       is_published: true,
     })
     .eq("id", day.id);
@@ -75,30 +75,30 @@ async function main() {
     const { error } = await supabase
       .from("advent_contents")
       .update({
-        title: DAY_8_CONTENT_TITLE,
-        body: DAY_8_CONTENT_BODY,
-        config: DAY_8_FLIP_CARDS_CONFIG as never,
+        title: DAY_8_CONSTELLATION_CONTENT_TITLE,
+        body: DAY_8_CONSTELLATION_CONTENT_BODY,
+        config: DAY_8_CONSTELLATION_CONFIG as never,
         is_published: true,
       })
       .eq("id", existing.id);
 
     if (error) throw new Error(`Error actualizando contenido del día 8: ${error.message}`);
-    console.log("✓ Día 8 actualizado en Supabase con «Si tu vida fuera una película...»");
+    console.log("✓ Día 8 actualizado en Supabase con «Constelación de Jhoselyn»");
     return;
   }
 
   const { error: insertError } = await supabase.from("advent_contents").insert({
     day_id: day.id,
     kind: "experience",
-    title: DAY_8_CONTENT_TITLE,
-    body: DAY_8_CONTENT_BODY,
-    config: DAY_8_FLIP_CARDS_CONFIG as never,
+    title: DAY_8_CONSTELLATION_CONTENT_TITLE,
+    body: DAY_8_CONSTELLATION_CONTENT_BODY,
+    config: DAY_8_CONSTELLATION_CONFIG as never,
     position: 0,
     is_published: true,
   });
 
   if (insertError) throw new Error(`Error creando contenido del día 8: ${insertError.message}`);
-  console.log("✓ Día 8 creado en Supabase con «Si tu vida fuera una película...»");
+  console.log("✓ Día 8 creado en Supabase con «Constelación de Jhoselyn»");
 }
 
 main().catch((error: unknown) => {

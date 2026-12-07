@@ -7,6 +7,11 @@ import { saveContentAction } from "@/app/admin/actions";
 import type { ActionState } from "@/lib/action-state";
 import { initialActionState } from "@/lib/action-state";
 import type { AdventContent, ContentKind } from "@/lib/database.types";
+import {
+  DAY_8_CONSTELLATION_CONFIG,
+  DAY_8_CONSTELLATION_CONTENT_BODY,
+  DAY_8_CONSTELLATION_CONTENT_TITLE,
+} from "@/lib/day8-constellation";
 import { DAY_8_CONTENT_BODY, DAY_8_CONTENT_TITLE, DAY_8_FLIP_CARDS_CONFIG } from "@/lib/day8-movie";
 import {
   CONTENT_KINDS,
@@ -54,6 +59,18 @@ const experienceInitial: Record<string, JsonObject> = {
     cards: [
       { badge: "", title: "", front: "", back: "", theme: "custom" },
       { badge: "", title: "", front: "", back: "", theme: "custom" },
+    ],
+    finale: { headline: "", message: "", signature: "" },
+  },
+  constellation: {
+    type: "constellation",
+    subtitle: "",
+    constellationName: "Constelación Jhoselyn",
+    hint: "Toca las estrellas en el cielo para unirlas",
+    stars: [
+      { id: "s1", label: "Estrella 1", title: "Estrella 1", message: "", x: 50, y: 20 },
+      { id: "s2", label: "Estrella 2", title: "Estrella 2", message: "", x: 24, y: 55 },
+      { id: "s3", label: "Estrella 3", title: "Estrella 3", message: "", x: 76, y: 55 },
     ],
     finale: { headline: "", message: "", signature: "" },
   },
@@ -255,6 +272,7 @@ export function ContentEditor({
   const galleryItems = toArray(config.items);
   const setGalleryItems = (items: JsonObject[]) => update({ items });
   const cards = toArray(config.cards);
+  const stars = toArray(config.stars);
   const finale = toObject(config.finale);
   const options = Array.isArray(config.options) ? (config.options as string[]) : [];
   const prizes = Array.isArray(config.prizes) ? (config.prizes as string[]) : [];
@@ -264,6 +282,13 @@ export function ContentEditor({
     setTitleValue(DAY_8_CONTENT_TITLE);
     setBodyValue(DAY_8_CONTENT_BODY);
     setConfig(DAY_8_FLIP_CARDS_CONFIG as unknown as JsonObject);
+  };
+
+  const applyDay8ConstellationPreset = () => {
+    setKind("experience");
+    setTitleValue(DAY_8_CONSTELLATION_CONTENT_TITLE);
+    setBodyValue(DAY_8_CONSTELLATION_CONTENT_BODY);
+    setConfig(DAY_8_CONSTELLATION_CONFIG as unknown as JsonObject);
   };
 
   return (
@@ -710,6 +735,188 @@ export function ContentEditor({
                       update({ finale: { ...finale, message: event.target.value } })
                     }
                     placeholder="Mensaje de cierre cuando voltea todas las tarjetas…"
+                  />
+                  <input
+                    className="input"
+                    value={String(finale.signature ?? "")}
+                    onChange={(event) =>
+                      update({ finale: { ...finale, signature: event.target.value } })
+                    }
+                    placeholder="Firma final (opcional)"
+                  />
+                </div>
+              </>
+            )}
+
+            {experienceType === "constellation" && (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gold/25 bg-gold/[0.06] px-3.5 py-2.5">
+                  <p className="text-[11px] text-lilac/80">
+                    Cargar la constelación completa del Día 8 («Constelación de Jhoselyn»):
+                  </p>
+                  <button
+                    type="button"
+                    onClick={applyDay8ConstellationPreset}
+                    className="btn btn-gold px-3.5 py-1.5 text-[10px]"
+                  >
+                    Cargar Constelación de Jhoselyn
+                  </button>
+                </div>
+
+                <Field label="Introducción">
+                  <input
+                    name="body"
+                    className="input"
+                    value={bodyValue}
+                    onChange={(event) => setBodyValue(event.target.value)}
+                    placeholder="Enciende cada estrella del cielo nocturno…"
+                  />
+                </Field>
+
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <Field label="Subtítulo">
+                    <input
+                      className="input"
+                      value={String(config.subtitle ?? "")}
+                      onChange={(event) => update({ subtitle: event.target.value })}
+                    />
+                  </Field>
+                  <Field label="Nombre al completarse">
+                    <input
+                      className="input"
+                      value={String(config.constellationName ?? "")}
+                      onChange={(event) => update({ constellationName: event.target.value })}
+                    />
+                  </Field>
+                  <Field label="Pista">
+                    <input
+                      className="input"
+                      value={String(config.hint ?? "")}
+                      onChange={(event) => update({ hint: event.target.value })}
+                    />
+                  </Field>
+                </div>
+
+                <div className="space-y-3">
+                  {stars.map((star, index) => (
+                    <div key={index} className="rounded-xl border border-white/[0.07] bg-black/20 p-3.5">
+                      <div className="mb-2 flex items-center justify-between">
+                        <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-lavender/50">
+                          Estrella {index + 1}
+                        </span>
+                        {stars.length > 3 && (
+                          <button
+                            type="button"
+                            onClick={() => update({ stars: stars.filter((_, i) => i !== index) })}
+                            className="text-rose-200/70 transition hover:text-rose-200"
+                            aria-label={`Quitar estrella ${index + 1}`}
+                          >
+                            <Trash2 className="size-3.5" aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+                      <div className="grid gap-2.5 sm:grid-cols-4">
+                        <input
+                          className="input sm:col-span-1"
+                          value={String(star.label ?? "")}
+                          onChange={(event) => {
+                            const copy = [...stars];
+                            copy[index] = { ...star, label: event.target.value };
+                            update({ stars: copy });
+                          }}
+                          placeholder="Etiqueta corta"
+                        />
+                        <input
+                          className="input sm:col-span-1"
+                          value={String(star.title ?? "")}
+                          onChange={(event) => {
+                            const copy = [...stars];
+                            copy[index] = { ...star, title: event.target.value };
+                            update({ stars: copy });
+                          }}
+                          placeholder="Título completo"
+                        />
+                        <input
+                          type="number"
+                          min={8}
+                          max={92}
+                          className="input"
+                          value={Number(star.x ?? 50)}
+                          onChange={(event) => {
+                            const copy = [...stars];
+                            copy[index] = { ...star, x: Number(event.target.value) };
+                            update({ stars: copy });
+                          }}
+                          placeholder="X %"
+                        />
+                        <input
+                          type="number"
+                          min={10}
+                          max={90}
+                          className="input"
+                          value={Number(star.y ?? 50)}
+                          onChange={(event) => {
+                            const copy = [...stars];
+                            copy[index] = { ...star, y: Number(event.target.value) };
+                            update({ stars: copy });
+                          }}
+                          placeholder="Y %"
+                        />
+                      </div>
+                      <textarea
+                        className="input mt-2.5 min-h-20 resize-y"
+                        value={String(star.message ?? "")}
+                        onChange={(event) => {
+                          const copy = [...stars];
+                          copy[index] = { ...star, message: event.target.value };
+                          update({ stars: copy });
+                        }}
+                        placeholder="Mensaje al encender esta estrella…"
+                      />
+                    </div>
+                  ))}
+                  {stars.length < 8 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        update({
+                          stars: [
+                            ...stars,
+                            {
+                              id: `s${stars.length + 1}`,
+                              label: `Estrella ${stars.length + 1}`,
+                              title: `Estrella ${stars.length + 1}`,
+                              message: "",
+                              x: 50,
+                              y: 50,
+                            },
+                          ],
+                        })
+                      }
+                      className="btn btn-ghost w-full text-[10px]"
+                    >
+                      <Plus className="size-3.5" aria-hidden="true" /> Añadir estrella
+                    </button>
+                  )}
+                </div>
+
+                <div className="space-y-3 rounded-xl border border-gold/20 bg-black/20 p-3.5">
+                  <p className="label text-gold/80">Mensaje al completar la constelación</p>
+                  <input
+                    className="input"
+                    value={String(finale.headline ?? "")}
+                    onChange={(event) =>
+                      update({ finale: { ...finale, headline: event.target.value } })
+                    }
+                    placeholder="Titular final"
+                  />
+                  <textarea
+                    className="input min-h-24 resize-y"
+                    value={String(finale.message ?? "")}
+                    onChange={(event) =>
+                      update({ finale: { ...finale, message: event.target.value } })
+                    }
+                    placeholder="Mensaje final para Jhoselyn…"
                   />
                   <input
                     className="input"

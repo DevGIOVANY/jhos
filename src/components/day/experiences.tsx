@@ -113,7 +113,7 @@ function FlipCards({ config }: { config: FlipCardsConfig }) {
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid items-stretch gap-4 sm:grid-cols-2">
         {config.cards.map((card, index) => {
           const isFlipped = flipped.has(index);
           const isDiscovered = discovered.has(index);
@@ -126,12 +126,12 @@ function FlipCards({ config }: { config: FlipCardsConfig }) {
               onClick={(event) => toggle(index, event)}
               aria-pressed={isFlipped}
               aria-label={`${card.title ?? `Tarjeta ${index + 1}`}. ${isFlipped ? card.back : card.front}`}
-              className="group touch-manipulation text-left [perspective:1200px]"
+              className="group flex h-full w-full touch-manipulation text-left [perspective:1200px]"
             >
               <div
                 className={cn(
-                  "relative w-full [transform-style:preserve-3d]",
-                  hasArtwork ? "min-h-[23rem] sm:min-h-[24rem]" : "h-44",
+                  "relative grid w-full [transform-style:preserve-3d]",
+                  hasArtwork ? "min-h-[21rem]" : "min-h-[11rem]",
                   reduceMotion ? "transition-opacity duration-150" : "transition-transform duration-700",
                   !reduceMotion && isFlipped && "[transform:rotateY(180deg)]",
                 )}
@@ -139,7 +139,7 @@ function FlipCards({ config }: { config: FlipCardsConfig }) {
                 {/* Cara frontal */}
                 <div
                   className={cn(
-                    "glass-soft absolute inset-0 flex flex-col justify-between overflow-hidden rounded-2xl border p-5 [backface-visibility:hidden]",
+                    "glass-soft [grid-area:1/1] flex flex-col justify-between overflow-hidden rounded-2xl border p-5 [backface-visibility:hidden]",
                     isDiscovered ? "border-gold/35" : "border-lavender/20 group-hover:border-lavender/45",
                     reduceMotion && isFlipped && "pointer-events-none opacity-0",
                   )}
@@ -188,10 +188,10 @@ function FlipCards({ config }: { config: FlipCardsConfig }) {
                   </span>
                 </div>
 
-                {/* Reverso: imagen + pequeña descripción */}
+                {/* Reverso: imagen ajustada al card + pequeña descripción */}
                 <div
                   className={cn(
-                    "absolute inset-0 flex flex-col justify-between overflow-hidden rounded-2xl border border-gold/40 bg-gradient-to-br from-purple/40 via-deep/90 to-night/95 p-4 sm:p-5 shadow-card [backface-visibility:hidden]",
+                    "[grid-area:1/1] flex flex-col justify-between overflow-hidden rounded-2xl border border-gold/40 bg-gradient-to-br from-purple/40 via-deep/90 to-night/95 p-4 shadow-card [backface-visibility:hidden] sm:p-5",
                     !reduceMotion && "[transform:rotateY(180deg)]",
                     reduceMotion && !isFlipped && "pointer-events-none opacity-0",
                   )}
@@ -208,17 +208,27 @@ function FlipCards({ config }: { config: FlipCardsConfig }) {
                     )}
                   </div>
 
-                  <div className="my-auto flex flex-col gap-3 py-2">
+                  <div className="my-auto flex flex-col gap-3 py-2.5">
                     {hasArtwork && (
-                      <div className="relative h-28 w-full overflow-hidden rounded-xl border border-white/15 bg-night/75 sm:h-32">
+                      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/15 bg-night/80">
                         {card.media ? (
-                          <Image
-                            src={card.media.src}
-                            alt={card.media.alt || card.title || "Imagen de la tarjeta"}
-                            fill
-                            unoptimized
-                            className="object-cover"
-                          />
+                          <>
+                            <Image
+                              src={card.media.src}
+                              alt=""
+                              fill
+                              unoptimized
+                              aria-hidden="true"
+                              className="scale-110 object-cover opacity-35 blur-lg"
+                            />
+                            <Image
+                              src={card.media.src}
+                              alt={card.media.alt || card.title || "Imagen de la tarjeta"}
+                              fill
+                              unoptimized
+                              className="relative object-contain p-1"
+                            />
+                          </>
                         ) : (
                           <MovieCardArt theme={card.theme} />
                         )}
@@ -450,14 +460,21 @@ function Reveal({ config }: { config: RevealConfig }) {
             transition={{ duration: 0.6 }}
           >
             {config.media && (
-              <div className="mx-auto mb-5 max-w-md overflow-hidden rounded-2xl border border-white/10">
+              <div className="relative mx-auto mb-5 aspect-[4/3] w-full max-w-md overflow-hidden rounded-2xl border border-white/15 bg-night/80">
+                <Image
+                  src={config.media.src}
+                  alt=""
+                  fill
+                  unoptimized
+                  aria-hidden="true"
+                  className="scale-110 object-cover opacity-35 blur-lg"
+                />
                 <Image
                   src={config.media.src}
                   alt={config.media.alt || "Recuerdo"}
-                  width={900}
-                  height={900}
+                  fill
                   unoptimized
-                  className="h-auto w-full object-cover"
+                  className="relative object-contain p-1.5"
                 />
               </div>
             )}

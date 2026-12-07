@@ -2,7 +2,7 @@ import type { FlipCardTheme } from "@/lib/types";
 
 function ArmyScene() {
   return (
-    <svg viewBox="0 0 280 130" className="h-full w-full" aria-hidden="true">
+    <svg viewBox="0 0 280 130" preserveAspectRatio="xMidYMid slice" className="h-full w-full" aria-hidden="true">
       <defs>
         <radialGradient id="army-glow" cx="50%" cy="48%" r="50%">
           <stop offset="0%" stopColor="#d6b8f2" stopOpacity="0.55" />
@@ -44,7 +44,7 @@ function ArmyScene() {
 
 function CaporalScene() {
   return (
-    <svg viewBox="0 0 280 130" className="h-full w-full" aria-hidden="true">
+    <svg viewBox="0 0 280 130" preserveAspectRatio="xMidYMid slice" className="h-full w-full" aria-hidden="true">
       <defs>
         <radialGradient id="caporal-glow" cx="50%" cy="55%" r="55%">
           <stop offset="0%" stopColor="#f0cf7b" stopOpacity="0.32" />
@@ -74,7 +74,7 @@ function CaporalScene() {
 
 function AdventurerScene() {
   return (
-    <svg viewBox="0 0 280 130" className="h-full w-full" aria-hidden="true">
+    <svg viewBox="0 0 280 130" preserveAspectRatio="xMidYMid slice" className="h-full w-full" aria-hidden="true">
       <defs>
         <radialGradient id="adv-glow" cx="50%" cy="50%" r="55%">
           <stop offset="0%" stopColor="#64b687" stopOpacity="0.22" />
@@ -106,7 +106,7 @@ function AdventurerScene() {
 
 function DreamerScene() {
   return (
-    <svg viewBox="0 0 280 130" className="h-full w-full" aria-hidden="true">
+    <svg viewBox="0 0 280 130" preserveAspectRatio="xMidYMid slice" className="h-full w-full" aria-hidden="true">
       <defs>
         <radialGradient id="dream-glow" cx="50%" cy="45%" r="55%">
           <stop offset="0%" stopColor="#d6b8f2" stopOpacity="0.34" />

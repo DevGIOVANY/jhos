@@ -1,4 +1,4 @@
-﻿import "server-only";
+import "server-only";
 
 import type { AdventContent } from "@/lib/database.types";
 import {
@@ -93,8 +93,23 @@ function resolveExperience(
     case "flip_cards":
       return {
         type: "flip_cards",
+        subtitle: config.subtitle || undefined,
         hint: config.hint || undefined,
-        cards: config.cards,
+        cards: config.cards.map((card) => ({
+          title: card.title || undefined,
+          badge: card.badge || undefined,
+          front: card.front,
+          back: card.back,
+          theme: card.theme,
+          media: card.media ? resolveMedia(card.media, map) ?? undefined : undefined,
+        })),
+        finale: config.finale
+          ? {
+              headline: config.finale.headline,
+              message: config.finale.message,
+              signature: config.finale.signature || undefined,
+            }
+          : undefined,
       };
     case "question":
       return {

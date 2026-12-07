@@ -36,11 +36,28 @@ export type ResolvedMedia = {
   caption?: string;
 };
 
+export type FlipCardTheme = "army" | "caporal" | "adventurer" | "dreamer" | "custom";
+
+export type ResolvedFlipCard = {
+  title?: string;
+  badge?: string;
+  front: string;
+  back: string;
+  theme?: FlipCardTheme;
+  media?: ResolvedMedia;
+};
+
 export type ResolvedExperience =
   | {
       type: "flip_cards";
+      subtitle?: string;
       hint?: string;
-      cards: Array<{ front: string; back: string }>;
+      cards: ResolvedFlipCard[];
+      finale?: {
+        headline: string;
+        message: string;
+        signature?: string;
+      };
     }
   | {
       type: "question";

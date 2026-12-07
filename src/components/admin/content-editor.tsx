@@ -7,7 +7,15 @@ import { saveContentAction } from "@/app/admin/actions";
 import type { ActionState } from "@/lib/action-state";
 import { initialActionState } from "@/lib/action-state";
 import type { AdventContent, ContentKind } from "@/lib/database.types";
-import { CONTENT_KINDS, contentKindDescriptions, contentKindLabels, EXPERIENCE_LABELS, parseContentConfig } from "@/lib/schemas";
+import { DAY_8_CONTENT_BODY, DAY_8_CONTENT_TITLE, DAY_8_FLIP_CARDS_CONFIG } from "@/lib/day8-movie";
+import {
+  CONTENT_KINDS,
+  FLIP_CARD_THEME_LABELS,
+  contentKindDescriptions,
+  contentKindLabels,
+  EXPERIENCE_LABELS,
+  parseContentConfig,
+} from "@/lib/schemas";
 import { cn } from "@/lib/utils";
 
 export type MediaOption = {
@@ -27,11 +35,13 @@ const initialByKind: Record<ContentKind, JsonObject> = {
   link: { provider: "spotify", url: "", label: "", description: "" },
   experience: {
     type: "flip_cards",
+    subtitle: "",
     hint: "Toca cada tarjeta",
     cards: [
-      { front: "", back: "" },
-      { front: "", back: "" },
+      { badge: "", title: "", front: "", back: "", theme: "custom" },
+      { badge: "", title: "", front: "", back: "", theme: "custom" },
     ],
+    finale: { headline: "", message: "", signature: "" },
   },
   finale: { headline: "", signature: "", closing: "" },
 };
@@ -39,11 +49,13 @@ const initialByKind: Record<ContentKind, JsonObject> = {
 const experienceInitial: Record<string, JsonObject> = {
   flip_cards: {
     type: "flip_cards",
+    subtitle: "",
     hint: "Toca cada tarjeta",
     cards: [
-      { front: "", back: "" },
-      { front: "", back: "" },
+      { badge: "", title: "", front: "", back: "", theme: "custom" },
+      { badge: "", title: "", front: "", back: "", theme: "custom" },
     ],
+    finale: { headline: "", message: "", signature: "" },
   },
   question: {
     type: "question",
@@ -207,6 +219,8 @@ export function ContentEditor({
 }) {
   const [kind, setKind] = useState<ContentKind>(content?.kind ?? "message");
   const [config, setConfig] = useState<JsonObject>(() => initialConfig(content));
+  const [titleValue, setTitleValue] = useState(content?.title ?? "");
+  const [bodyValue, setBodyValue] = useState(content?.body ?? "");
   const formRef = useRef<HTMLFormElement>(null);
 
   const submitAction = useCallback(
@@ -216,6 +230,8 @@ export function ContentEditor({
         formRef.current?.reset();
         setKind("message");
         setConfig(initialByKind.message);
+        setTitleValue("");
+        setBodyValue("");
       }
       return result;
     },
@@ -239,8 +255,16 @@ export function ContentEditor({
   const galleryItems = toArray(config.items);
   const setGalleryItems = (items: JsonObject[]) => update({ items });
   const cards = toArray(config.cards);
+  const finale = toObject(config.finale);
   const options = Array.isArray(config.options) ? (config.options as string[]) : [];
   const prizes = Array.isArray(config.prizes) ? (config.prizes as string[]) : [];
+
+  const applyDay8Preset = () => {
+    setKind("experience");
+    setTitleValue(DAY_8_CONTENT_TITLE);
+    setBodyValue(DAY_8_CONTENT_BODY);
+    setConfig(DAY_8_FLIP_CARDS_CONFIG as unknown as JsonObject);
+  };
 
   return (
     <form ref={formRef} action={formAction} className="glass rounded-2xl p-5 sm:p-6">
@@ -289,7 +313,8 @@ export function ContentEditor({
           <input
             name="title"
             className="input"
-            defaultValue={content?.title ?? ""}
+            value={titleValue}
+            onChange={(event) => setTitleValue(event.target.value)}
             maxLength={160}
             placeholder="Una noche para recordar"
           />
@@ -534,19 +559,53 @@ export function ContentEditor({
 
             {experienceType === "flip_cards" && (
               <>
-                <Field label="Pista">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gold/25 bg-gold/[0.06] px-3.5 py-2.5">
+                  <p className="text-[11px] text-lilac/80">
+                    ¿Quieres cargar la experiencia completa del Día 8 («Si tu vida fuera una película»)?
+                  </p>
+                  <button
+                    type="button"
+                    onClick={applyDay8Preset}
+                    className="btn btn-gold px-3.5 py-1.5 text-[10px]"
+                  >
+                    Cargar Día 8 completo
+                  </button>
+                </div>
+
+                <Field label="Subtítulo o introducción de la experiencia">
                   <input
+                    name="body"
                     className="input"
-                    value={String(config.hint ?? "")}
-                    onChange={(event) => update({ hint: event.target.value })}
-                    placeholder="Toca cada tarjeta"
+                    value={bodyValue}
+                    onChange={(event) => setBodyValue(event.target.value)}
+                    placeholder="Hoy tú eres la protagonista…"
                   />
                 </Field>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label="Cita destacada (opcional)">
+                    <input
+                      className="input"
+                      value={String(config.subtitle ?? "")}
+                      onChange={(event) => update({ subtitle: event.target.value })}
+                      placeholder="¿Qué título tendría tu historia?"
+                    />
+                  </Field>
+                  <Field label="Pista">
+                    <input
+                      className="input"
+                      value={String(config.hint ?? "")}
+                      onChange={(event) => update({ hint: event.target.value })}
+                      placeholder="Toca cada tarjeta"
+                    />
+                  </Field>
+                </div>
+
                 <div className="space-y-3">
                   {cards.map((card, index) => (
                     <div key={index} className="rounded-xl border border-white/[0.07] bg-black/20 p-3.5">
-                      <div className="mb-2 flex items-center justify-between">
-                        <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-lavender/40">
+                      <div className="mb-2.5 flex items-center justify-between">
+                        <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-lavender/50">
                           Tarjeta {index + 1}
                         </span>
                         {cards.length > 2 && (
@@ -560,7 +619,44 @@ export function ContentEditor({
                           </button>
                         )}
                       </div>
-                      <div className="grid gap-2.5 sm:grid-cols-2">
+                      <div className="grid gap-2.5 sm:grid-cols-3">
+                        <input
+                          className="input"
+                          value={String(card.badge ?? "")}
+                          onChange={(event) => {
+                            const copy = [...cards];
+                            copy[index] = { ...card, badge: event.target.value };
+                            update({ cards: copy });
+                          }}
+                          placeholder="Etiqueta (ej. Escena 01)"
+                        />
+                        <input
+                          className="input"
+                          value={String(card.title ?? "")}
+                          onChange={(event) => {
+                            const copy = [...cards];
+                            copy[index] = { ...card, title: event.target.value };
+                            update({ cards: copy });
+                          }}
+                          placeholder="Título (ej. Tu lado ARMY)"
+                        />
+                        <select
+                          className="input"
+                          value={String(card.theme ?? "custom")}
+                          onChange={(event) => {
+                            const copy = [...cards];
+                            copy[index] = { ...card, theme: event.target.value };
+                            update({ cards: copy });
+                          }}
+                        >
+                          {Object.entries(FLIP_CARD_THEME_LABELS).map(([value, label]) => (
+                            <option key={value} value={value}>
+                              {label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
                         <input
                           className="input"
                           value={String(card.front ?? "")}
@@ -569,28 +665,60 @@ export function ContentEditor({
                             copy[index] = { ...card, front: event.target.value };
                             update({ cards: copy });
                           }}
-                          placeholder="Frente"
+                          placeholder="Frase frontal"
                         />
-                        <input
-                          className="input"
+                        <textarea
+                          className="input min-h-20 resize-y"
                           value={String(card.back ?? "")}
                           onChange={(event) => {
                             const copy = [...cards];
                             copy[index] = { ...card, back: event.target.value };
                             update({ cards: copy });
                           }}
-                          placeholder="Reverso"
+                          placeholder="Mensaje al voltear"
                         />
                       </div>
                     </div>
                   ))}
                   <button
                     type="button"
-                    onClick={() => update({ cards: [...cards, { front: "", back: "" }] })}
+                    onClick={() =>
+                      update({
+                        cards: [...cards, { badge: "", title: "", front: "", back: "", theme: "custom" }],
+                      })
+                    }
                     className="btn btn-ghost w-full text-[10px]"
                   >
                     <Plus className="size-3.5" aria-hidden="true" /> Añadir tarjeta
                   </button>
+                </div>
+
+                <div className="space-y-3 rounded-xl border border-gold/20 bg-black/20 p-3.5">
+                  <p className="label text-gold/80">Revelación final (al descubrir todas las tarjetas)</p>
+                  <input
+                    className="input"
+                    value={String(finale.headline ?? "")}
+                    onChange={(event) =>
+                      update({ finale: { ...finale, headline: event.target.value } })
+                    }
+                    placeholder="Titular final (opcional)"
+                  />
+                  <textarea
+                    className="input min-h-24 resize-y"
+                    value={String(finale.message ?? "")}
+                    onChange={(event) =>
+                      update({ finale: { ...finale, message: event.target.value } })
+                    }
+                    placeholder="Mensaje de cierre cuando voltea todas las tarjetas…"
+                  />
+                  <input
+                    className="input"
+                    value={String(finale.signature ?? "")}
+                    onChange={(event) =>
+                      update({ finale: { ...finale, signature: event.target.value } })
+                    }
+                    placeholder="Firma final (opcional)"
+                  />
                 </div>
               </>
             )}

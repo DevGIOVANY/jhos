@@ -5,7 +5,9 @@ import { useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   Check,
+  Clapperboard,
   Copy,
+  Film,
   Gift,
   Heart,
   RotateCcw,
@@ -16,6 +18,8 @@ import {
   X,
 } from "lucide-react";
 
+import { MovieCardArt } from "@/components/day/movie-card-art";
+import { useStarBurst } from "@/components/site/star-burst";
 import { RichText } from "@/components/ui/rich-text";
 import type { DayContent, ResolvedExperience } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -39,8 +43,28 @@ function ExperienceHeader({ content }: { content: Extract<DayContent, { kind: "e
 
 function FlipCards({ config }: { config: FlipCardsConfig }) {
   const [flipped, setFlipped] = useState<Set<number>>(new Set());
+  const [discovered, setDiscovered] = useState<Set<number>>(new Set());
+  const reduceMotion = useReducedMotion();
+  const { triggerFromEvent } = useStarBurst();
 
-  const toggle = (index: number) => {
+  const hasRichCards =
+    Boolean(config.subtitle || config.finale) ||
+    config.cards.some((card) => Boolean(card.title || card.media || (card.theme && card.theme !== "custom")));
+  const totalCards = config.cards.length;
+  const allDiscovered = totalCards > 0 && discovered.size === totalCards;
+
+  const toggle = (index: number, event: React.MouseEvent<HTMLButtonElement>) => {
+    const isFirstFlip = !discovered.has(index);
+    if (isFirstFlip) {
+      const nextCount = discovered.size + 1;
+      triggerFromEvent(event, nextCount === totalCards && config.finale ? "grand" : "normal");
+      setDiscovered((previous) => {
+        const next = new Set(previous);
+        next.add(index);
+        return next;
+      });
+    }
+
     setFlipped((previous) => {
       const next = new Set(previous);
       if (next.has(index)) next.delete(index);
@@ -49,43 +73,155 @@ function FlipCards({ config }: { config: FlipCardsConfig }) {
     });
   };
 
+  const resetAll = () => {
+    setFlipped(new Set());
+    setDiscovered(new Set());
+  };
+
   return (
     <div>
+      {config.subtitle && (
+        <p className="display mx-auto mb-4 max-w-lg text-center text-lg italic text-lavender/95 sm:text-xl">
+          «{config.subtitle}»
+        </p>
+      )}
+
       {config.hint && (
-        <p className="mb-4 text-center text-xs uppercase tracking-[0.18em] text-lavender/50">
+        <p className="mb-4 text-center text-[11px] font-semibold uppercase tracking-[0.2em] text-lavender/65">
           {config.hint}
         </p>
       )}
-      <div className="grid gap-3 sm:grid-cols-2">
+
+      {hasRichCards && (
+        <div className="mx-auto mb-6 max-w-sm">
+          <div className="mb-1.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.18em] text-lavender/70">
+            <span className="inline-flex items-center gap-1.5">
+              <Film className="size-3 text-gold" aria-hidden="true" />
+              Escenas descubiertas
+            </span>
+            <span className="tabular-nums text-gold">
+              {discovered.size}/{totalCards}
+            </span>
+          </div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.08]">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-purple via-lavender to-gold transition-all duration-500"
+              style={{ width: `${(discovered.size / Math.max(1, totalCards)) * 100}%` }}
+            />
+          </div>
+        </div>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2">
         {config.cards.map((card, index) => {
           const isFlipped = flipped.has(index);
+          const isDiscovered = discovered.has(index);
+          const hasArtwork = Boolean(card.media || (card.theme && card.theme !== "custom"));
+
           return (
             <button
               key={index}
               type="button"
-              onClick={() => toggle(index)}
+              onClick={(event) => toggle(index, event)}
               aria-pressed={isFlipped}
-              aria-label={`Tarjeta ${index + 1}. ${isFlipped ? card.back : card.front}`}
-              className="group text-left [perspective:1200px]"
+              aria-label={`${card.title ?? `Tarjeta ${index + 1}`}. ${isFlipped ? card.back : card.front}`}
+              className="group touch-manipulation text-left [perspective:1200px]"
             >
               <div
                 className={cn(
-                  "relative h-44 w-full transition-transform duration-700 [transform-style:preserve-3d]",
-                  isFlipped && "[transform:rotateY(180deg)]",
+                  "relative w-full [transform-style:preserve-3d]",
+                  hasRichCards ? "min-h-[21.5rem] sm:min-h-[22.5rem]" : "h-44",
+                  reduceMotion ? "transition-opacity duration-150" : "transition-transform duration-700",
+                  !reduceMotion && isFlipped && "[transform:rotateY(180deg)]",
                 )}
               >
-                <div className="glass-soft absolute inset-0 flex flex-col justify-between rounded-2xl p-5 [backface-visibility:hidden]">
-                  <Sparkles className="size-4 text-gold/70" aria-hidden="true" />
-                  <p className="display text-2xl leading-tight text-white/95">{card.front}</p>
-                  <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-lavender/40">
-                    Toca para voltear
+                {/* Cara frontal */}
+                <div
+                  className={cn(
+                    "glass-soft absolute inset-0 flex flex-col justify-between overflow-hidden rounded-2xl border p-5 [backface-visibility:hidden]",
+                    isDiscovered ? "border-gold/35" : "border-lavender/20 group-hover:border-lavender/45",
+                    reduceMotion && isFlipped && "pointer-events-none opacity-0",
+                  )}
+                >
+                  {hasArtwork ? (
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="chip border-gold/30 text-[9px] text-gold/90">
+                          {card.badge || `Escena ${String(index + 1).padStart(2, "0")}`}
+                        </span>
+                        {isDiscovered ? (
+                          <Check className="size-3.5 text-gold" aria-hidden="true" />
+                        ) : (
+                          <Sparkles className="size-3.5 text-lavender/70" aria-hidden="true" />
+                        )}
+                      </div>
+
+                      <div className="relative mt-3 h-28 overflow-hidden rounded-xl border border-white/[0.08] bg-night/70">
+                        {card.media ? (
+                          <Image
+                            src={card.media.src}
+                            alt={card.media.alt || card.title || "Escena"}
+                            fill
+                            unoptimized
+                            className="object-cover"
+                          />
+                        ) : (
+                          <MovieCardArt theme={card.theme} />
+                        )}
+                      </div>
+
+                      {card.title && (
+                        <h4 className="display mt-3.5 text-2xl leading-tight text-cream">
+                          {card.title}
+                        </h4>
+                      )}
+                      <p className="mt-1.5 text-sm leading-relaxed text-lilac/85">{card.front}</p>
+                    </div>
+                  ) : (
+                    <>
+                      <Sparkles className="size-4 text-gold/70" aria-hidden="true" />
+                      <div>
+                        {card.title && (
+                          <p className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-gold/85">
+                            {card.title}
+                          </p>
+                        )}
+                        <p className="display text-2xl leading-tight text-cream">{card.front}</p>
+                      </div>
+                    </>
+                  )}
+
+                  <span className="mt-3 text-[9px] font-bold uppercase tracking-[0.2em] text-lavender/60 transition group-hover:text-gold">
+                    Toca para voltear →
                   </span>
                 </div>
-                <div className="absolute inset-0 flex flex-col justify-between rounded-2xl border border-lavender/25 bg-gradient-to-br from-purple/35 to-deep/70 p-5 [backface-visibility:hidden] [transform:rotateY(180deg)]">
-                  <Heart className="size-4 text-gold" aria-hidden="true" />
-                  <p className="text-sm leading-relaxed text-lilac/90">{card.back}</p>
-                  <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-lavender/40">
-                    Para ti
+
+                {/* Reverso */}
+                <div
+                  className={cn(
+                    "absolute inset-0 flex flex-col justify-between rounded-2xl border border-gold/35 bg-gradient-to-br from-purple/40 via-deep/85 to-night/95 p-5 shadow-card [backface-visibility:hidden]",
+                    !reduceMotion && "[transform:rotateY(180deg)]",
+                    reduceMotion && !isFlipped && "pointer-events-none opacity-0",
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-gold">
+                      <Heart className="size-3.5" aria-hidden="true" fill="currentColor" />
+                      {card.title || "Para ti"}
+                    </span>
+                    {card.badge && (
+                      <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-lavender/55">
+                        {card.badge}
+                      </span>
+                    )}
+                  </div>
+
+                  <p className="my-auto py-3 text-sm leading-relaxed text-cream/95 sm:text-[15px]">
+                    {card.back}
+                  </p>
+
+                  <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-lavender/55">
+                    Toca para volver
                   </span>
                 </div>
               </div>
@@ -93,12 +229,48 @@ function FlipCards({ config }: { config: FlipCardsConfig }) {
           );
         })}
       </div>
-      {flipped.size > 0 && (
+
+      <AnimatePresence>
+        {allDiscovered && config.finale && (
+          <motion.div
+            key="flip-cards-finale"
+            initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 18, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 10 }}
+            transition={{ duration: reduceMotion ? 0 : 0.65, ease: [0.22, 1, 0.36, 1] }}
+            role="status"
+            aria-live="polite"
+            className="relative mt-7 overflow-hidden rounded-[1.5rem] border border-gold/40 bg-gradient-to-b from-gold/[0.1] via-purple/20 to-night/70 p-6 text-center shadow-gold sm:p-8"
+          >
+            <div
+              className="pointer-events-none absolute -top-16 left-1/2 size-48 -translate-x-1/2 rounded-full bg-gold/15 blur-3xl"
+              aria-hidden="true"
+            />
+            <span className="chip relative border-gold/40 text-gold">
+              <Clapperboard className="size-3.5" aria-hidden="true" />
+              Revelación final
+            </span>
+            <h4 className="display gold-text relative mt-4 text-2xl italic sm:text-3xl">
+              {config.finale.headline}
+            </h4>
+            <div className="relative mx-auto mt-4 max-w-xl">
+              <RichText text={config.finale.message} className="text-left sm:text-center" />
+            </div>
+            {config.finale.signature && (
+              <p className="script relative mt-6 text-3xl text-gold">
+                — {config.finale.signature}
+              </p>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {(flipped.size > 0 || discovered.size > 0) && (
         <div className="mt-5 text-center">
           <button
             type="button"
-            onClick={() => setFlipped(new Set())}
-            className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-lavender/45 transition hover:text-lavender"
+            onClick={resetAll}
+            className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-lavender/55 transition hover:text-lavender"
           >
             <RotateCcw className="size-3" aria-hidden="true" /> Volver a empezar
           </button>

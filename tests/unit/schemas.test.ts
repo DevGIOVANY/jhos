@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { DAY_8_FLIP_CARDS_CONFIG } from "@/lib/day8-movie";
 import {
   contentFormSchema,
   dayUpdateSchema,
@@ -91,6 +92,25 @@ describe("parseContentConfig", () => {
 
   it("acepta un cierre final con campos opcionales", () => {
     expect(parseContentConfig("finale", { headline: "Gracias por todo" }).success).toBe(true);
+  });
+
+  it("valida tarjetas flip simples y la experiencia completa del Día 8", () => {
+    expect(
+      parseContentConfig("experience", {
+        type: "flip_cards",
+        cards: [
+          { front: "Frente 1", back: "Reverso 1" },
+          { front: "Frente 2", back: "Reverso 2" },
+        ],
+      }).success,
+    ).toBe(true);
+
+    const day8 = parseContentConfig("experience", DAY_8_FLIP_CARDS_CONFIG);
+    expect(day8.success).toBe(true);
+    if (day8.success && "cards" in day8.data) {
+      expect(day8.data.cards).toHaveLength(4);
+      expect(day8.data.finale?.headline).toBeTruthy();
+    }
   });
 });
 

@@ -16,7 +16,8 @@
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --local > src/lib/database.generated.ts",
     "admin:create": "tsx scripts/create-admin.ts",
-    "seed": "node scripts/seed.js"
+    "seed": "node scripts/seed.js",
+    "day8:seed": "tsx scripts/seed-day8.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

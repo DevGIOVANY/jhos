@@ -107,18 +107,64 @@ export const linkConfigSchema = z.object({
   provider: z.enum(["youtube", "spotify", "web"]).default("web"),
 });
 
+export const FLIP_CARD_THEMES = [
+  "army",
+  "caporal",
+  "adventurer",
+  "dreamer",
+  "custom",
+] as const;
+
+export type FlipCardTheme = (typeof FLIP_CARD_THEMES)[number];
+
+export const FLIP_CARD_THEME_LABELS: Record<FlipCardTheme, string> = {
+  army: "BTS / ARMY (Morado y estrellas)",
+  caporal: "Caporales (Danza y energía)",
+  adventurer: "Aventurero (Inglés y aprendizaje)",
+  dreamer: "Soñador (Cielo cinematográfico)",
+  custom: "Clásico / Imagen personalizada",
+};
+
+const optionalMediaRefSchema = z.preprocess((value) => {
+  if (!value || typeof value !== "object") return undefined;
+  const record = value as Record<string, unknown>;
+  const hasAsset = typeof record.assetId === "string" && record.assetId.trim().length > 0;
+  const hasUrl = typeof record.url === "string" && record.url.trim().length > 0;
+  return hasAsset || hasUrl ? value : undefined;
+}, mediaRefSchema.optional());
+
+export const flipCardItemSchema = z.object({
+  title: z.string().trim().max(120).optional(),
+  badge: z.string().trim().max(40).optional(),
+  front: z.string().trim().min(1, "Falta el frente").max(180),
+  back: z.string().trim().min(1, "Falta el reverso").max(1200),
+  theme: z.enum(FLIP_CARD_THEMES).optional(),
+  media: optionalMediaRefSchema,
+});
+
+export const flipCardsFinaleSchema = z.object({
+  headline: z.string().trim().min(1, "Falta el titular final").max(180),
+  message: z.string().trim().min(1, "Falta el mensaje final").max(2000),
+  signature: z.string().trim().max(160).optional(),
+});
+
+const optionalFlipCardsFinaleSchema = z.preprocess((value) => {
+  if (!value || typeof value !== "object") return undefined;
+  const record = value as Record<string, unknown>;
+  const hasHeadline = typeof record.headline === "string" && record.headline.trim().length > 0;
+  const hasMessage = typeof record.message === "string" && record.message.trim().length > 0;
+  return hasHeadline || hasMessage ? value : undefined;
+}, flipCardsFinaleSchema.optional());
+
 export const flipCardsConfigSchema = z.object({
   type: z.literal("flip_cards"),
+  subtitle: z.string().trim().max(260).optional(),
   hint: z.string().trim().max(200).optional(),
   cards: z
-    .array(
-      z.object({
-        front: z.string().trim().min(1, "Falta el frente").max(180),
-        back: z.string().trim().min(1, "Falta el reverso").max(1200),
-      }),
-    )
+    .array(flipCardItemSchema)
     .min(2, "Añade al menos dos tarjetas")
     .max(12),
+  finale: optionalFlipCardsFinaleSchema,
 });
 
 export const questionConfigSchema = z

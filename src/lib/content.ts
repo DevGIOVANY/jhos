@@ -138,9 +138,13 @@ function resolveExperience(
         type: "coupon",
         title: config.title,
         description: config.description,
+        recipient: config.recipient || undefined,
+        options: config.options,
         code: config.code || undefined,
         expires: config.expires || undefined,
         note: config.note || undefined,
+        whatsappPhone: config.whatsappPhone || undefined,
+        autoRedirect: config.autoRedirect ?? Boolean(config.whatsappPhone),
       };
     case "reveal": {
       const media = config.media ? resolveMedia(config.media, map) : null;

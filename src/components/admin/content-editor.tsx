@@ -13,6 +13,7 @@ import {
   DAY_8_CONSTELLATION_CONTENT_TITLE,
 } from "@/lib/day8-constellation";
 import { DAY_8_CONTENT_BODY, DAY_8_CONTENT_TITLE, DAY_8_FLIP_CARDS_CONFIG } from "@/lib/day8-movie";
+import { DAY_9_COUPON_CONFIG, DAY_9_COUPON_TITLE } from "@/lib/day9-coupon";
 import {
   CONTENT_KINDS,
   FLIP_CARD_THEME_LABELS,
@@ -82,7 +83,18 @@ const experienceInitial: Record<string, JsonObject> = {
     successMessage: "",
     errorMessage: "",
   },
-  coupon: { type: "coupon", title: "", description: "", code: "", expires: "", note: "" },
+  coupon: {
+    type: "coupon",
+    title: "",
+    description: "",
+    recipient: "",
+    options: [],
+    code: "",
+    expires: "",
+    note: "",
+    whatsappPhone: "",
+    autoRedirect: true,
+  },
   reveal: { type: "reveal", label: "", message: "", media: { assetId: "", url: "", alt: "" } },
   roulette: { type: "roulette", message: "", prizes: ["", ""] },
   puzzle: {
@@ -289,6 +301,13 @@ export function ContentEditor({
     setTitleValue(DAY_8_CONSTELLATION_CONTENT_TITLE);
     setBodyValue(DAY_8_CONSTELLATION_CONTENT_BODY);
     setConfig(DAY_8_CONSTELLATION_CONFIG as unknown as JsonObject);
+  };
+
+  const applyDay9CouponPreset = () => {
+    setKind("experience");
+    setTitleValue(DAY_9_COUPON_TITLE);
+    setBodyValue("");
+    setConfig(DAY_9_COUPON_CONFIG as unknown as JsonObject);
   };
 
   return (
@@ -1024,13 +1043,37 @@ export function ContentEditor({
 
             {experienceType === "coupon" && (
               <>
-                <Field label="Título del cupón">
-                  <input
-                    className="input"
-                    value={String(config.title ?? "")}
-                    onChange={(event) => update({ title: event.target.value })}
-                  />
-                </Field>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gold/25 bg-gold/[0.06] px-3.5 py-2.5">
+                  <p className="text-[11px] text-lilac/80">
+                    ¿Quieres cargar el vale interactivo del Día 9 («Un vale de verdad»)?
+                  </p>
+                  <button
+                    type="button"
+                    onClick={applyDay9CouponPreset}
+                    className="btn btn-gold px-3.5 py-1.5 text-[10px]"
+                  >
+                    Cargar Día 9: Un vale de verdad
+                  </button>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label="Título del cupón">
+                    <input
+                      className="input"
+                      value={String(config.title ?? "")}
+                      onChange={(event) => update({ title: event.target.value })}
+                    />
+                  </Field>
+                  <Field label="Para quién (opcional)">
+                    <input
+                      className="input"
+                      value={String(config.recipient ?? "")}
+                      onChange={(event) => update({ recipient: event.target.value })}
+                      placeholder="Jhoselyn"
+                    />
+                  </Field>
+                </div>
+
                 <Field label="Descripción">
                   <textarea
                     className="input min-h-24 resize-y"
@@ -1038,6 +1081,47 @@ export function ContentEditor({
                     onChange={(event) => update({ description: event.target.value })}
                   />
                 </Field>
+
+                <div className="space-y-2 rounded-xl border border-white/[0.07] bg-black/20 p-3.5">
+                  <p className="label">Opciones a elegir (opcional)</p>
+                  {options.map((option, index) => (
+                    <div key={index} className="flex items-center gap-2">
+                      <input
+                        className="input"
+                        value={option}
+                        onChange={(event) => {
+                          const copy = [...options];
+                          copy[index] = event.target.value;
+                          update({ options: copy });
+                        }}
+                        placeholder={`Opción ${index + 1} (ej. 🍽️ Salida a tu comida favorita)`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          update({ options: options.filter((_, i) => i !== index) })
+                        }
+                        className="text-rose-200/70 transition hover:text-rose-200"
+                        aria-label={`Quitar opción ${index + 1}`}
+                      >
+                        <Trash2 className="size-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  ))}
+                  {options.length < 6 && (
+                    <button
+                      type="button"
+                      onClick={() => update({ options: [...options, ""] })}
+                      className="btn btn-ghost w-full text-[10px]"
+                    >
+                      <Plus className="size-3.5" aria-hidden="true" /> Añadir opción para canjear
+                    </button>
+                  )}
+                  <p className="text-[10px] text-lavender/35">
+                    Si dejas este listado vacío, se mostrará como cupón simple.
+                  </p>
+                </div>
+
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Field label="Código (opcional)">
                     <input
@@ -1054,13 +1138,37 @@ export function ContentEditor({
                     />
                   </Field>
                 </div>
-                <Field label="Nota (opcional)">
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field
+                    label="WhatsApp para recibir elección (opcional)"
+                    hint="Ejemplo: 956261852 o 51956261852"
+                  >
+                    <input
+                      className="input"
+                      value={String(config.whatsappPhone ?? "")}
+                      onChange={(event) => update({ whatsappPhone: event.target.value })}
+                      placeholder="956261852"
+                    />
+                  </Field>
+                  <Field label="Nota (opcional)">
+                    <input
+                      className="input"
+                      value={String(config.note ?? "")}
+                      onChange={(event) => update({ note: event.target.value })}
+                    />
+                  </Field>
+                </div>
+
+                <label className="flex cursor-pointer items-center gap-2.5 text-xs text-lavender/75">
                   <input
-                    className="input"
-                    value={String(config.note ?? "")}
-                    onChange={(event) => update({ note: event.target.value })}
+                    type="checkbox"
+                    checked={config.autoRedirect !== false}
+                    onChange={(event) => update({ autoRedirect: event.target.checked })}
+                    className="size-4 rounded border-white/20 bg-black/30 accent-[#e8c878]"
                   />
-                </Field>
+                  Redirigir automáticamente a WhatsApp al sellar el vale
+                </label>
               </>
             )}
 

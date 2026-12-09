@@ -186,13 +186,44 @@ export const questionConfigSchema = z
     }
   });
 
+function normalizeWhatsappPhone(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const digits = raw.replace(/\D/g, "");
+  if (!digits) return undefined;
+  if (digits.length === 9 && digits.startsWith("9")) {
+    return `51${digits}`;
+  }
+  return digits;
+}
+
+const optionalCouponOptionsSchema = z.preprocess((value) => {
+  if (!Array.isArray(value)) return undefined;
+  const cleaned = value
+    .filter((item): item is string => typeof item === "string")
+    .map((item) => item.trim())
+    .filter(Boolean);
+  return cleaned.length > 0 ? cleaned : undefined;
+}, z.array(z.string().max(180)).max(6).optional());
+
+const optionalWhatsappPhoneSchema = z.preprocess(
+  normalizeWhatsappPhone,
+  z
+    .string()
+    .regex(/^\d{8,15}$/, "Ingresa un número válido de WhatsApp")
+    .optional(),
+);
+
 export const couponConfigSchema = z.object({
   type: z.literal("coupon"),
   title: z.string().trim().min(1, "Escribe el título del cupón").max(140),
   description: z.string().trim().min(1, "Describe el cupón").max(1000),
+  recipient: z.string().trim().max(90).optional(),
+  options: optionalCouponOptionsSchema,
   code: z.string().trim().max(60).optional(),
   expires: z.string().trim().max(120).optional(),
   note: z.string().trim().max(300).optional(),
+  whatsappPhone: optionalWhatsappPhoneSchema,
+  autoRedirect: z.boolean().optional(),
 });
 
 export const revealConfigSchema = z.object({

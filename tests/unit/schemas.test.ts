@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { DAY_8_CONSTELLATION_CONFIG } from "@/lib/day8-constellation";
 import { DAY_8_FLIP_CARDS_CONFIG } from "@/lib/day8-movie";
+import { DAY_9_COUPON_CONFIG } from "@/lib/day9-coupon";
 import {
   contentFormSchema,
   dayUpdateSchema,
@@ -118,6 +119,39 @@ describe("parseContentConfig", () => {
     if (constellation.success && "stars" in constellation.data) {
       expect(constellation.data.stars).toHaveLength(5);
       expect(constellation.data.finale.headline).toBeTruthy();
+    }
+  });
+
+  it("valida cupones simples y el cupón interactivo del Día 9 con WhatsApp", () => {
+    expect(
+      parseContentConfig("experience", {
+        type: "coupon",
+        title: "Vale simple",
+        description: "Válido por un café juntos",
+      }).success,
+    ).toBe(true);
+
+    const day9 = parseContentConfig("experience", DAY_9_COUPON_CONFIG);
+    expect(day9.success).toBe(true);
+    if (day9.success && "type" in day9.data && day9.data.type === "coupon") {
+      expect(day9.data.options).toHaveLength(4);
+      expect(day9.data.whatsappPhone).toBe("51956261852");
+      expect(day9.data.autoRedirect).toBe(true);
+    }
+
+    const normalizedPhone = parseContentConfig("experience", {
+      type: "coupon",
+      title: "Vale con celular local",
+      description: "Normaliza número peruano",
+      whatsappPhone: "956 261 852",
+    });
+    expect(normalizedPhone.success).toBe(true);
+    if (
+      normalizedPhone.success &&
+      "type" in normalizedPhone.data &&
+      normalizedPhone.data.type === "coupon"
+    ) {
+      expect(normalizedPhone.data.whatsappPhone).toBe("51956261852");
     }
   });
 });

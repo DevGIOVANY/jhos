@@ -1,15 +1,17 @@
 "use client";
 
 import Image from "next/image";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   Check,
   Clapperboard,
   Copy,
+  Download,
   Film,
   Gift,
   Heart,
+  MessageCircle,
   RotateCcw,
   Shuffle,
   Sparkles,
@@ -370,10 +372,293 @@ function Question({ config }: { config: QuestionConfig }) {
   );
 }
 
-function Coupon({ config }: { config: CouponConfig }) {
-  const [copied, setCopied] = useState(false);
+type StoredCouponClaim = {
+  optionIndex: number | null;
+  optionText: string | null;
+  claimedAt: string;
+};
 
-  const copy = async () => {
+function drawWrappedText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  maxWidth: number,
+  lineHeight: number,
+) {
+  const words = text.split(/\s+/).filter(Boolean);
+  let line = "";
+  let currentY = y;
+
+  for (const word of words) {
+    const testLine = line ? `${line} ${word}` : word;
+    if (ctx.measureText(testLine).width > maxWidth && line) {
+      ctx.fillText(line, x, currentY);
+      line = word;
+      currentY += lineHeight;
+    } else {
+      line = testLine;
+    }
+  }
+  if (line) {
+    ctx.fillText(line, x, currentY);
+    currentY += lineHeight;
+  }
+  return currentY;
+}
+
+function downloadCouponPng({
+  title,
+  description,
+  recipient,
+  selectedOption,
+  code,
+  expires,
+  note,
+}: {
+  title: string;
+  description: string;
+  recipient?: string;
+  selectedOption?: string | null;
+  code?: string;
+  expires?: string;
+  note?: string;
+}) {
+  const width = 1080;
+  const height = 1350;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const bg = ctx.createLinearGradient(0, 0, width, height);
+  bg.addColorStop(0, "#0b0414");
+  bg.addColorStop(0.45, "#230e3d");
+  bg.addColorStop(1, "#0d0518");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, width, height);
+
+  const glow = ctx.createRadialGradient(width / 2, 290, 40, width / 2, 290, 520);
+  glow.addColorStop(0, "rgba(232, 200, 120, 0.22)");
+  glow.addColorStop(0.5, "rgba(123, 44, 191, 0.16)");
+  glow.addColorStop(1, "rgba(11, 4, 20, 0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, width, height);
+
+  // Subtle decorative stars
+  for (let i = 0; i < 42; i += 1) {
+    const sx = ((i * 239) % (width - 80)) + 40;
+    const sy = ((i * 373) % (height - 80)) + 40;
+    const r = (i % 3) + 1;
+    ctx.fillStyle = i % 4 === 0 ? "rgba(232, 200, 120, 0.55)" : "rgba(255, 255, 255, 0.35)";
+    ctx.beginPath();
+    ctx.arc(sx, sy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Outer card
+  const pad = 72;
+  const cardW = width - pad * 2;
+  const cardH = height - pad * 2;
+  ctx.save();
+  ctx.strokeStyle = "rgba(232, 200, 120, 0.65)";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.roundRect(pad, pad, cardW, cardH, 42);
+  ctx.stroke();
+
+  // Inner dashed frame
+  ctx.setLineDash([12, 10]);
+  ctx.strokeStyle = "rgba(232, 200, 120, 0.32)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(pad + 22, pad + 22, cardW - 44, cardH - 44, 30);
+  ctx.stroke();
+  ctx.restore();
+
+  // Ticket side notches
+  ctx.fillStyle = "#0b0414";
+  ctx.beginPath();
+  ctx.arc(pad, height / 2, 28, 0, Math.PI * 2);
+  ctx.arc(width - pad, height / 2, 28, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.textAlign = "center";
+
+  // Header pill
+  ctx.fillStyle = "#e8c878";
+  ctx.font = "700 24px sans-serif";
+  ctx.fillText(
+    recipient ? `VALE ESPECIAL · PARA ${recipient.toUpperCase()}` : "VALE ESPECIAL · ADVIENTO MORADO",
+    width / 2,
+    185,
+  );
+
+  // Title
+  ctx.fillStyle = "#fff9ef";
+  ctx.font = "700 58px Georgia, serif";
+  let cursorY = drawWrappedText(ctx, title, width / 2, 285, cardW - 150, 72);
+
+  // Description
+  ctx.fillStyle = "rgba(241, 226, 255, 0.86)";
+  ctx.font = "400 30px sans-serif";
+  cursorY = drawWrappedText(ctx, description, width / 2, cursorY + 26, cardW - 180, 44);
+
+  // Selected option highlight box
+  if (selectedOption) {
+    const boxX = pad + 72;
+    const boxW = cardW - 144;
+    const boxY = Math.max(cursorY + 26, 535);
+    const boxH = 210;
+
+    ctx.fillStyle = "rgba(232, 200, 120, 0.12)";
+    ctx.strokeStyle = "rgba(232, 200, 120, 0.65)";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(boxX, boxY, boxW, boxH, 26);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#e8c878";
+    ctx.font = "700 22px sans-serif";
+    ctx.fillText("PLAN ELEGIDO", width / 2, boxY + 52);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "600 30px sans-serif";
+    drawWrappedText(ctx, selectedOption, width / 2, boxY + 108, boxW - 72, 42);
+    cursorY = boxY + boxH + 40;
+  } else {
+    cursorY += 50;
+  }
+
+  // Code box
+  if (code) {
+    const codeY = Math.max(cursorY + 20, 845);
+    const codeW = 540;
+    const codeH = 104;
+    ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+    ctx.strokeStyle = "rgba(232, 200, 120, 0.55)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(width / 2 - codeW / 2, codeY, codeW, codeH, 22);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#e8c878";
+    ctx.font = "700 40px monospace";
+    ctx.fillText(code, width / 2, codeY + 66);
+    cursorY = codeY + codeH + 46;
+  }
+
+  // Footer info
+  if (expires) {
+    ctx.fillStyle = "rgba(222, 198, 245, 0.85)";
+    ctx.font = "600 24px sans-serif";
+    ctx.fillText(`Válido hasta: ${expires}`, width / 2, Math.max(cursorY + 14, 1045));
+  }
+
+  if (note) {
+    ctx.fillStyle = "rgba(216, 190, 242, 0.65)";
+    ctx.font = "italic 24px Georgia, serif";
+    drawWrappedText(ctx, note, width / 2, Math.max(cursorY + 62, 1105), cardW - 180, 34);
+  }
+
+  // Stamp seal
+  ctx.save();
+  ctx.translate(width - 210, 215);
+  ctx.rotate(-0.18);
+  ctx.strokeStyle = "rgba(232, 200, 120, 0.85)";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.roundRect(-125, -42, 250, 84, 14);
+  ctx.stroke();
+  ctx.fillStyle = "rgba(232, 200, 120, 0.14)";
+  ctx.fill();
+  ctx.fillStyle = "#e8c878";
+  ctx.font = "700 20px sans-serif";
+  ctx.fillText("RESERVADO", 0, -4);
+  ctx.font = "700 18px sans-serif";
+  ctx.fillText(
+    recipient?.toLowerCase().startsWith("jhos") ? "PARA JHOS." : "VALE OFICIAL",
+    0,
+    24,
+  );
+  ctx.restore();
+
+  const link = document.createElement("a");
+  link.download = `vale-${(code || "adviento").toLowerCase().replace(/[^a-z0-9-]+/g, "-")}.png`;
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+}
+
+function Coupon({ config, seedKey }: { config: CouponConfig; seedKey: string }) {
+  const [copied, setCopied] = useState(false);
+  const [sharedCopied, setSharedCopied] = useState(false);
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [claimed, setClaimed] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
+  const [selectionWarning, setSelectionWarning] = useState(false);
+  const redirectTimerRef = useRef<number | null>(null);
+  const { triggerFromEvent } = useStarBurst();
+
+  const options = useMemo(() => config.options ?? [], [config.options]);
+  const hasOptions = options.length > 0;
+  const isInteractive = hasOptions || Boolean(config.whatsappPhone) || Boolean(config.recipient);
+  const storageKey = `pc_coupon_${seedKey}`;
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const raw = window.localStorage.getItem(storageKey);
+        if (!raw) return;
+        const parsed = JSON.parse(raw) as Partial<StoredCouponClaim>;
+        if (parsed.claimedAt) {
+          setClaimed(true);
+          if (typeof parsed.optionIndex === "number" && parsed.optionIndex >= 0 && parsed.optionIndex < options.length) {
+            setSelectedIndex(parsed.optionIndex);
+          } else if (parsed.optionText) {
+            const matched = options.findIndex((item) => item === parsed.optionText);
+            if (matched >= 0) setSelectedIndex(matched);
+          }
+        }
+      } catch {
+        // Ignore storage read issues
+      }
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timer);
+      if (redirectTimerRef.current) {
+        window.clearTimeout(redirectTimerRef.current);
+      }
+    };
+  }, [options, storageKey]);
+
+  const chosenOption =
+    selectedIndex !== null && options[selectedIndex] ? options[selectedIndex] : null;
+
+  const whatsappMessage = useMemo(() => {
+    const lines = [
+      chosenOption
+        ? `¡Ya elegí mi vale del Día 9! 💜✨\nQuiero: ${chosenOption}`
+        : `¡Ya sellé mi vale "${config.title}"! 💜✨`,
+    ];
+    if (config.code) {
+      lines.push(`Código: ${config.code}`);
+    }
+    return lines.join("\n");
+  }, [chosenOption, config.code, config.title]);
+
+  const whatsappUrl = config.whatsappPhone
+    ? `https://wa.me/${config.whatsappPhone}?text=${encodeURIComponent(whatsappMessage)}`
+    : null;
+
+  const stampName = config.recipient?.trim().toLowerCase().startsWith("jhos")
+    ? "JHOS."
+    : config.recipient?.trim().toUpperCase() || "TI";
+
+  const copyCode = async () => {
     if (!config.code) return;
     try {
       await navigator.clipboard.writeText(config.code);
@@ -384,23 +669,152 @@ function Coupon({ config }: { config: CouponConfig }) {
     }
   };
 
+  const copyShareMessage = async () => {
+    try {
+      await navigator.clipboard.writeText(whatsappMessage);
+      setSharedCopied(true);
+      window.setTimeout(() => setSharedCopied(false), 2200);
+    } catch {
+      setSharedCopied(false);
+    }
+  };
+
+  const sealCoupon = (event: React.MouseEvent<HTMLButtonElement>) => {
+    if (hasOptions && selectedIndex === null) {
+      setSelectionWarning(true);
+      return;
+    }
+
+    setSelectionWarning(false);
+    triggerFromEvent(event, "grand");
+    setClaimed(true);
+
+    try {
+      const payload: StoredCouponClaim = {
+        optionIndex: selectedIndex,
+        optionText: chosenOption,
+        claimedAt: new Date().toISOString(),
+      };
+      window.localStorage.setItem(storageKey, JSON.stringify(payload));
+    } catch {
+      // Ignore storage write issues
+    }
+
+    if (whatsappUrl && config.autoRedirect !== false) {
+      setRedirecting(true);
+      if (redirectTimerRef.current) {
+        window.clearTimeout(redirectTimerRef.current);
+      }
+      redirectTimerRef.current = window.setTimeout(() => {
+        window.location.assign(whatsappUrl);
+        window.setTimeout(() => setRedirecting(false), 2500);
+      }, 750);
+    }
+  };
+
+  const resetChoice = () => {
+    if (redirectTimerRef.current) {
+      window.clearTimeout(redirectTimerRef.current);
+      redirectTimerRef.current = null;
+    }
+    setClaimed(false);
+    setRedirecting(false);
+    try {
+      window.localStorage.removeItem(storageKey);
+    } catch {
+      // Ignore storage delete issues
+    }
+  };
+
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-gold/35 bg-gradient-to-br from-gold/[0.12] via-purple/10 to-transparent p-1">
-      <div className="relative rounded-[0.9rem] border border-dashed border-gold/25 bg-night/40 px-5 py-7 text-center sm:px-8">
+    <div className="relative overflow-hidden rounded-2xl border border-gold/40 bg-gradient-to-br from-gold/[0.14] via-purple/20 to-night/80 p-1 shadow-gold">
+      <div className="relative rounded-[0.95rem] border border-dashed border-gold/30 bg-night/65 px-5 py-7 text-center sm:px-8 sm:py-8">
         <span className="absolute left-0 top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-night" aria-hidden="true" />
         <span className="absolute right-0 top-1/2 size-4 -translate-y-1/2 translate-x-1/2 rounded-full bg-night" aria-hidden="true" />
-        <Ticket className="mx-auto size-6 text-gold" aria-hidden="true" />
-        <p className="mt-3 text-[9px] font-bold uppercase tracking-[0.28em] text-gold/80">Cupón especial</p>
+
+        <AnimatePresence>
+          {claimed && (
+            <motion.div
+              initial={{ opacity: 0, scale: 1.5, rotate: -18 }}
+              animate={{ opacity: 1, scale: 1, rotate: -8 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              transition={{ type: "spring", stiffness: 280, damping: 18 }}
+              className="mx-auto mb-4 inline-flex flex-col items-center rounded-xl border-2 border-gold/80 bg-gold/15 px-4 py-1.5 text-gold shadow-[0_0_24px_-6px_rgba(232,200,120,0.6)] sm:absolute sm:right-6 sm:top-6 sm:mb-0"
+              role="status"
+            >
+              <span className="text-[8px] font-extrabold uppercase tracking-[0.26em]">
+                Reservado para
+              </span>
+              <span className="text-xs font-extrabold tracking-[0.2em]">{stampName}</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <Ticket className="mx-auto size-7 text-gold" aria-hidden="true" />
+        <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.28em] text-gold/85">
+          {config.recipient ? `Vale oficial para ${config.recipient}` : "Cupón especial"}
+        </p>
         <h4 className="display mt-2 text-2xl text-white sm:text-3xl">{config.title}</h4>
-        <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-lilac/75">
+        <p className="mx-auto mt-2.5 max-w-lg text-sm leading-relaxed text-lilac/85">
           {config.description}
         </p>
+
+        {hasOptions && (
+          <div className="mx-auto mt-6 max-w-lg text-left">
+            <p className="mb-3 text-center text-[10px] font-bold uppercase tracking-[0.22em] text-gold/85">
+              {claimed ? "Tu elección reservada" : "¿Qué quieres canjear?"}
+            </p>
+            <div className="grid gap-2.5">
+              {options.map((option, index) => {
+                const isSelected = selectedIndex === index;
+                return (
+                  <button
+                    key={index}
+                    type="button"
+                    disabled={claimed}
+                    onClick={() => {
+                      setSelectedIndex(index);
+                      setSelectionWarning(false);
+                    }}
+                    aria-pressed={isSelected}
+                    className={cn(
+                      "flex items-center justify-between gap-3 rounded-xl border px-4 py-3.5 text-left text-xs leading-relaxed transition sm:text-sm",
+                      isSelected
+                        ? "border-gold/75 bg-gold/15 text-white shadow-[0_0_24px_-12px_rgba(232,200,120,0.7)]"
+                        : claimed
+                          ? "border-white/[0.06] bg-white/[0.02] text-lilac/45"
+                          : "border-white/15 bg-white/[0.04] text-lilac/90 hover:border-lavender/45 hover:bg-white/[0.08]",
+                    )}
+                  >
+                    <span>{option}</span>
+                    <span
+                      className={cn(
+                        "grid size-5 shrink-0 place-items-center rounded-full border transition",
+                        isSelected
+                          ? "border-gold bg-gold text-night"
+                          : "border-white/20 bg-transparent text-transparent",
+                      )}
+                      aria-hidden="true"
+                    >
+                      <Check className="size-3.5" />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {selectionWarning && (
+              <p className="mt-2.5 text-center text-xs text-gold" role="alert">
+                Elige primero la opción que más te provoque.
+              </p>
+            )}
+          </div>
+        )}
 
         {config.code && (
           <button
             type="button"
-            onClick={copy}
-            className="mx-auto mt-5 flex items-center gap-2 rounded-xl border border-gold/35 bg-black/25 px-4 py-2.5 font-mono text-sm tracking-[0.18em] text-gold transition hover:border-gold/60"
+            onClick={copyCode}
+            className="mx-auto mt-6 inline-flex items-center gap-2 rounded-xl border border-gold/40 bg-black/35 px-4 py-2.5 font-mono text-sm tracking-[0.18em] text-gold transition hover:border-gold/75"
           >
             {config.code}
             {copied ? (
@@ -412,12 +826,92 @@ function Coupon({ config }: { config: CouponConfig }) {
           </button>
         )}
 
-        {config.expires && (
-          <p className="mt-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-lavender/45">
-            Válido hasta {config.expires}
+        {isInteractive && (
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+            {!claimed ? (
+              <button
+                type="button"
+                onClick={sealCoupon}
+                className="btn btn-gold"
+              >
+                <Sparkles className="size-4" aria-hidden="true" />
+                Sellar mi vale
+              </button>
+            ) : (
+              <>
+                {whatsappUrl ? (
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn btn-gold"
+                  >
+                    <MessageCircle className="size-4" aria-hidden="true" />
+                    Enviar mi elección
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={copyShareMessage}
+                    className="btn btn-gold"
+                  >
+                    {sharedCopied ? (
+                      <Check className="size-4" aria-hidden="true" />
+                    ) : (
+                      <Copy className="size-4" aria-hidden="true" />
+                    )}
+                    {sharedCopied ? "Mensaje copiado" : "Copiar mi elección"}
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    downloadCouponPng({
+                      title: config.title,
+                      description: config.description,
+                      recipient: config.recipient,
+                      selectedOption: chosenOption,
+                      code: config.code,
+                      expires: config.expires,
+                      note: config.note,
+                    })
+                  }
+                  className="btn btn-ghost"
+                >
+                  <Download className="size-4" aria-hidden="true" />
+                  Descargar vale
+                </button>
+              </>
+            )}
+          </div>
+        )}
+
+        {redirecting && (
+          <p className="mt-3 text-xs font-medium text-gold/90" role="status">
+            Abriendo WhatsApp para enviar tu elección…
           </p>
         )}
-        {config.note && <p className="mt-2 text-xs text-lavender/50">{config.note}</p>}
+
+        {claimed && hasOptions && (
+          <div className="mt-3">
+            <button
+              type="button"
+              onClick={resetChoice}
+              className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-lavender/55 transition hover:text-gold"
+            >
+              <RotateCcw className="size-3" aria-hidden="true" />
+              Cambiar elección
+            </button>
+          </div>
+        )}
+
+        {config.expires && (
+          <p className="mt-5 text-[10px] font-semibold uppercase tracking-[0.18em] text-lavender/65">
+            Válido hasta: {config.expires}
+          </p>
+        )}
+        {config.note && <p className="mt-2 text-xs text-lavender/60">{config.note}</p>}
       </div>
     </div>
   );
@@ -756,7 +1250,7 @@ export function ExperienceBlock({
           <Constellation config={experience} seedKey={content.id} />
         )}
         {experience.type === "question" && <Question config={experience} />}
-        {experience.type === "coupon" && <Coupon config={experience} />}
+        {experience.type === "coupon" && <Coupon config={experience} seedKey={content.id} />}
         {experience.type === "reveal" && <Reveal config={experience} />}
         {experience.type === "roulette" && <Roulette config={experience} />}
         {experience.type === "puzzle" && (

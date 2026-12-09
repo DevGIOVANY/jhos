@@ -92,9 +92,13 @@ export type ResolvedExperience =
       type: "coupon";
       title: string;
       description: string;
+      recipient?: string;
+      options?: string[];
       code?: string;
       expires?: string;
       note?: string;
+      whatsappPhone?: string;
+      autoRedirect?: boolean;
     }
   | {
       type: "reveal";

@@ -76,7 +76,7 @@ export const galleryConfigSchema = z.object({
 
 export const videoConfigSchema = z
   .object({
-    provider: z.enum(["youtube", "vimeo", "file"]),
+    provider: z.enum(["youtube", "vimeo", "tiktok", "file"]),
     url: optionalHttpUrlSchema,
     assetId: optionalUuidSchema,
     caption: z.string().trim().max(500).optional(),
@@ -240,6 +240,7 @@ export const rouletteConfigSchema = z.object({
     .array(z.string().trim().min(1).max(160))
     .min(2, "Añade al menos dos premios")
     .max(10),
+  whatsappPhone: optionalWhatsappPhoneSchema,
 });
 
 export const puzzleConfigSchema = z.object({

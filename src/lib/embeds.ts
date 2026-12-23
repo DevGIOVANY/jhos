@@ -34,6 +34,22 @@ export function vimeoEmbedUrl(rawUrl: string): string | null {
   }
 }
 
+export function tiktokEmbedUrl(rawUrl: string): string | null {
+  try {
+    const parsed = new URL(rawUrl);
+    const host = parsed.hostname.toLowerCase();
+    if (host !== "tiktok.com" && !host.endsWith(".tiktok.com")) return null;
+    const match =
+      /\/video\/(\d{15,25})/.exec(parsed.pathname) ??
+      /\/(?:embed\/v2|embed|player\/v1)\/(\d{15,25})/.exec(parsed.pathname);
+    const id = match?.[1] ?? "";
+    if (!/^\d{15,25}$/.test(id)) return null;
+    return `https://www.tiktok.com/player/v1/${id}?autoplay=0&music_info=1&description=1&rel=0`;
+  } catch {
+    return null;
+  }
+}
+
 export function spotifyEmbedUrl(rawUrl: string): string | null {
   try {
     const url = new URL(rawUrl);

@@ -18,7 +18,8 @@
     "admin:create": "tsx scripts/create-admin.ts",
     "seed": "node scripts/seed.js",
     "day8:seed": "tsx scripts/seed-day8.ts",
-    "day9:seed": "tsx scripts/seed-day9.ts"
+    "day9:seed": "tsx scripts/seed-day9.ts",
+    "days:seed-missing": "tsx scripts/seed-remaining-days.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

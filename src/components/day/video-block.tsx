@@ -4,17 +4,24 @@ import { RichText } from "@/components/ui/rich-text";
 import type { DayContent } from "@/lib/types";
 
 export function VideoBlock({ content }: { content: Extract<DayContent, { kind: "video" }> }) {
+  const isVertical = content.provider === "tiktok";
   return (
     <article className="relative">
       <div className="overflow-hidden rounded-[1.75rem] border border-white/10 bg-black/30 p-1.5 shadow-card">
         {content.embedUrl ? (
-          <div className="relative aspect-video overflow-hidden rounded-[1.35rem] bg-black">
+          <div
+            className={
+              isVertical
+                ? "relative mx-auto aspect-[9/16] w-full max-w-[22rem] overflow-hidden rounded-[1.35rem] bg-black"
+                : "relative aspect-video overflow-hidden rounded-[1.35rem] bg-black"
+            }
+          >
             <iframe
               src={content.embedUrl}
               title={content.title || "Video"}
               className="absolute inset-0 h-full w-full"
               loading="lazy"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
               referrerPolicy="strict-origin-when-cross-origin"
               allowFullScreen
             />

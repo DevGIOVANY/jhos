@@ -13,7 +13,7 @@ import {
   type MediaRef,
 } from "@/lib/schemas";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
-import { vimeoEmbedUrl, youtubeEmbedUrl } from "@/lib/embeds";
+import { tiktokEmbedUrl, vimeoEmbedUrl, youtubeEmbedUrl } from "@/lib/embeds";
 import type { DayContent, ResolvedExperience, ResolvedMedia } from "@/lib/types";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -160,6 +160,7 @@ function resolveExperience(
         type: "roulette",
         message: config.message || undefined,
         prizes: config.prizes,
+        whatsappPhone: config.whatsappPhone || undefined,
       };
     case "puzzle": {
       const media = resolveMedia(config.media, map);
@@ -219,7 +220,9 @@ function resolveContent(row: AdventContent, map: Map<string, string>): DayConten
       const embedUrl =
         config.provider === "youtube"
           ? youtubeEmbedUrl(config.url ?? "")
-          : vimeoEmbedUrl(config.url ?? "");
+          : config.provider === "vimeo"
+            ? vimeoEmbedUrl(config.url ?? "")
+            : tiktokEmbedUrl(config.url ?? "");
       if (!embedUrl) return null;
       return {
         ...base,

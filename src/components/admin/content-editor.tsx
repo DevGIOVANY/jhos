@@ -482,6 +482,7 @@ export function ContentEditor({
               >
                 <option value="youtube">YouTube</option>
                 <option value="vimeo">Vimeo</option>
+                <option value="tiktok">TikTok</option>
                 <option value="file">Archivo subido / URL directa</option>
               </select>
             </Field>
@@ -519,7 +520,11 @@ export function ContentEditor({
                   className="input"
                   value={String(config.url ?? "")}
                   onChange={(event) => update({ url: event.target.value })}
-                  placeholder="https://www.youtube.com/watch?v=…"
+                  placeholder={
+                    config.provider === "tiktok"
+                      ? "https://www.tiktok.com/@usuario/video/123…"
+                      : "https://www.youtube.com/watch?v=…"
+                  }
                 />
               </Field>
             )}
@@ -1206,6 +1211,17 @@ export function ContentEditor({
                     value={String(config.message ?? "")}
                     onChange={(event) => update({ message: event.target.value })}
                     placeholder="Opcional"
+                  />
+                </Field>
+                <Field
+                  label="WhatsApp para reclamar premio (opcional)"
+                  hint="Ejemplo: 956261852 o 51956261852"
+                >
+                  <input
+                    className="input"
+                    value={String(config.whatsappPhone ?? "")}
+                    onChange={(event) => update({ whatsappPhone: event.target.value })}
+                    placeholder="956261852"
                   />
                 </Field>
                 <div className="space-y-2">

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { DAY_8_CONSTELLATION_CONFIG } from "@/lib/day8-constellation";
 import { DAY_8_FLIP_CARDS_CONFIG } from "@/lib/day8-movie";
 import { DAY_9_COUPON_CONFIG } from "@/lib/day9-coupon";
+import { REMAINING_DAYS_SEED } from "@/lib/remaining-days";
 import {
   contentFormSchema,
   dayUpdateSchema,
@@ -152,6 +153,19 @@ describe("parseContentConfig", () => {
       normalizedPhone.data.type === "coupon"
     ) {
       expect(normalizedPhone.data.whatsappPhone).toBe("51956261852");
+    }
+  });
+
+  it("valida todos los bloques de los 14 días pendientes sin tocar los días ya cargados ni el 24", () => {
+    const dayNumbers = REMAINING_DAYS_SEED.map((day) => day.dayNumber);
+    expect(dayNumbers).toEqual([3, 4, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]);
+
+    for (const day of REMAINING_DAYS_SEED) {
+      expect(day.contents.length).toBeGreaterThan(0);
+      for (const block of day.contents) {
+        const parsed = parseContentConfig(block.kind, block.config);
+        expect(parsed.success, `Día ${day.dayNumber} (${block.kind}) inválido`).toBe(true);
+      }
     }
   });
 });

@@ -919,6 +919,7 @@ function Coupon({ config, seedKey }: { config: CouponConfig; seedKey: string }) 
 
 function Reveal({ config }: { config: RevealConfig }) {
   const [open, setOpen] = useState(false);
+  const { triggerFromEvent } = useStarBurst();
 
   return (
     <div className="text-center">
@@ -940,7 +941,10 @@ function Reveal({ config }: { config: RevealConfig }) {
             </motion.div>
             <button
               type="button"
-              onClick={() => setOpen(true)}
+              onClick={(event) => {
+                triggerFromEvent(event, "grand");
+                setOpen(true);
+              }}
               className="btn btn-primary mt-6"
             >
               {config.label || "Abrir mensaje"}
@@ -954,7 +958,7 @@ function Reveal({ config }: { config: RevealConfig }) {
             transition={{ duration: 0.6 }}
           >
             {config.media && (
-              <div className="relative mx-auto mb-5 aspect-[4/3] w-full max-w-md overflow-hidden rounded-2xl border border-white/15 bg-night/80">
+              <div className="relative mx-auto mb-5 aspect-[4/3] w-full max-w-md overflow-hidden rounded-2xl border border-gold/25 bg-night/80 shadow-card">
                 <Image
                   src={config.media.src}
                   alt=""
@@ -980,31 +984,107 @@ function Reveal({ config }: { config: RevealConfig }) {
   );
 }
 
-const WHEEL_COLORS = ["#7b2cbf", "#4a2a70", "#9a55d6", "#2e174b", "#b07ae0", "#5c1f95"];
+const WHEEL_COLORS = ["#7b2cbf", "#432168", "#9752d4", "#2c1447", "#aa72de", "#5a1d91"];
 
-function Roulette({ config }: { config: RouletteConfig }) {
+function wrapWheelText(text: string, maxChars = 11): string[] {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const lines: string[] = [];
+  let current = "";
+
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (candidate.length <= maxChars) {
+      current = candidate;
+    } else {
+      if (current) lines.push(current);
+      current = word.length > maxChars ? `${word.slice(0, maxChars - 1)}…` : word;
+    }
+  }
+  if (current) lines.push(current);
+
+  if (lines.length <= 2) return lines;
+  return [lines[0]!, lines.slice(1).join(" ").slice(0, maxChars + 2)];
+}
+
+function polarToCartesian(cx: number, cy: number, radius: number, angleInDegrees: number) {
+  const angleInRadians = ((angleInDegrees - 90) * Math.PI) / 180;
+  return {
+    x: cx + radius * Math.cos(angleInRadians),
+    y: cy + radius * Math.sin(angleInRadians),
+  };
+}
+
+function describeSector(cx: number, cy: number, radius: number, startAngle: number, endAngle: number) {
+  const start = polarToCartesian(cx, cy, radius, endAngle);
+  const end = polarToCartesian(cx, cy, radius, startAngle);
+  const largeArcFlag = endAngle - startAngle <= 180 ? "0" : "1";
+  return [
+    "M",
+    cx,
+    cy,
+    "L",
+    start.x.toFixed(2),
+    start.y.toFixed(2),
+    "A",
+    radius,
+    radius,
+    0,
+    largeArcFlag,
+    0,
+    end.x.toFixed(2),
+    end.y.toFixed(2),
+    "Z",
+  ].join(" ");
+}
+
+function Roulette({ config, seedKey }: { config: RouletteConfig; seedKey: string }) {
   const reduceMotion = useReducedMotion();
   const [rotation, setRotation] = useState(0);
   const [spinning, setSpinning] = useState(false);
   const [result, setResult] = useState<string | null>(null);
-  const segment = 360 / config.prizes.length;
+  const wheelRef = useRef<HTMLDivElement>(null);
+  const { trigger } = useStarBurst();
+  const count = config.prizes.length;
+  const segment = 360 / count;
+  const storageKey = `pc_roulette_${seedKey}`;
 
-  const wheelBackground = useMemo(() => {
-    const stops = config.prizes.map((_, index) => {
-      const color = WHEEL_COLORS[index % WHEEL_COLORS.length];
-      return `${color} ${index * segment}deg ${(index + 1) * segment}deg`;
-    });
-    return `conic-gradient(from 0deg, ${stops.join(", ")})`;
-  }, [config.prizes, segment]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const saved = window.localStorage.getItem(storageKey);
+        if (saved && config.prizes.includes(saved)) {
+          setResult(saved);
+        }
+      } catch {
+        // Ignore storage read issues
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [config.prizes, storageKey]);
+
+  const savePrize = (prize: string | null) => {
+    setResult(prize);
+    if (!prize) return;
+    try {
+      window.localStorage.setItem(storageKey, prize);
+    } catch {
+      // Ignore storage write issues
+    }
+    const rect = wheelRef.current?.getBoundingClientRect();
+    if (rect) {
+      trigger(rect.left + rect.width / 2, rect.top + rect.height / 2, "grand");
+    }
+  };
 
   const spin = () => {
     if (spinning) return;
     setSpinning(true);
     setResult(null);
-    const index = Math.floor(Math.random() * config.prizes.length);
+    const index = Math.floor(Math.random() * count);
     if (reduceMotion) {
       setRotation(rotation + 360 * 5 + (360 - (index * segment + segment / 2)));
-      setResult(config.prizes[index] ?? null);
+      savePrize(config.prizes[index] ?? null);
       setSpinning(false);
       return;
     }
@@ -1014,41 +1094,93 @@ function Roulette({ config }: { config: RouletteConfig }) {
     setRotation(rotation + delta);
   };
 
+  const whatsappUrl =
+    result && config.whatsappPhone
+      ? `https://wa.me/${config.whatsappPhone}?text=${encodeURIComponent(
+          `¡Giré la ruleta del calendario y me tocó: "${result}"! 💜🎁`,
+        )}`
+      : null;
+
+  const fontSize = count >= 8 ? 9.5 : count >= 6 ? 11 : 12.5;
+  const lineHeight = fontSize + 2.5;
+
   return (
     <div className="text-center">
-      {config.message && <p className="mb-5 text-sm text-lilac/75">{config.message}</p>}
-      <div className="relative mx-auto size-72 max-w-full sm:size-80">
-        <div className="absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-1">
-          <div className="size-0 border-x-[9px] border-b-[16px] border-x-transparent border-b-gold drop-shadow-[0_0_8px_rgba(232,200,120,.8)]" />
+      {config.message && <p className="mb-5 text-sm text-lilac/80">{config.message}</p>}
+      <div ref={wheelRef} className="relative mx-auto size-[19rem] max-w-full sm:size-[22rem]">
+        {/* Puntero superior */}
+        <div className="absolute left-1/2 top-0 z-20 -translate-x-1/2 -translate-y-1.5">
+          <div className="size-0 border-x-[10px] border-t-[18px] border-x-transparent border-t-gold drop-shadow-[0_2px_10px_rgba(232,200,120,.9)]" />
         </div>
+
         <motion.div
-          className="relative size-full rounded-full border-4 border-deep shadow-[0_0_60px_-20px_rgba(164,95,224,.9)]"
-          style={{ background: wheelBackground }}
+          className="relative size-full rounded-full shadow-[0_0_60px_-18px_rgba(164,95,224,.85)]"
           animate={{ rotate: rotation }}
           transition={{ duration: reduceMotion ? 0 : 4.4, ease: [0.12, 0.8, 0.15, 1] }}
           onAnimationComplete={() => {
             if (!spinning) return;
             const currentMod = ((rotation % 360) + 360) % 360;
-            const index = Math.floor(((360 - currentMod + segment / 2) % 360) / segment) % config.prizes.length;
-            setResult(config.prizes[index] ?? null);
+            const pointerAngle = (360 - currentMod) % 360;
+            const index = Math.floor(pointerAngle / segment) % count;
+            savePrize(config.prizes[index] ?? null);
             setSpinning(false);
           }}
         >
-          {config.prizes.map((prize, index) => {
-            const angle = index * segment + segment / 2;
-            return (
-              <span
-                key={index}
-                className="absolute left-1/2 top-1/2 max-w-[6.5rem] -translate-x-1/2 -translate-y-1/2 text-center text-[9px] font-bold uppercase leading-tight tracking-wide text-white/85"
-                style={{
-                  transform: `translate(-50%, -50%) rotate(${angle}deg) translateY(-6.4rem) rotate(${-angle}deg)`,
-                }}
-              >
-                {prize}
-              </span>
-            );
-          })}
-          <div className="absolute left-1/2 top-1/2 grid size-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-gold/40 bg-night/90 shadow-inner">
+          <svg viewBox="0 0 360 360" className="size-full overflow-visible" aria-hidden="true">
+            <circle cx={180} cy={180} r={176} fill="#140822" stroke="rgba(232,200,120,0.45)" strokeWidth={2.5} />
+
+            {config.prizes.map((prize, index) => {
+              const startAngle = index * segment;
+              const endAngle = (index + 1) * segment;
+              const midAngle = startAngle + segment / 2;
+              const color = WHEEL_COLORS[index % WHEEL_COLORS.length];
+              const rimDot = polarToCartesian(180, 180, 170.5, startAngle);
+
+              // Texto radial contenido estrictamente entre r=64 y r=148 dentro del sector
+              const lines = wrapWheelText(prize, count >= 7 ? 10 : 12);
+              const labelPos = polarToCartesian(180, 180, 108, midAngle);
+              const textRotate = midAngle > 180 ? midAngle + 90 : midAngle - 90;
+              const startOffsetY = -((lines.length - 1) * lineHeight) / 2;
+
+              return (
+                <g key={index}>
+                  <path
+                    d={describeSector(180, 180, 165, startAngle, endAngle)}
+                    fill={color}
+                    stroke="rgba(232, 200, 120, 0.28)"
+                    strokeWidth={1.25}
+                  />
+                  <circle cx={rimDot.x} cy={rimDot.y} r={2.4} fill="#e8c878" opacity={0.85} />
+                  <text
+                    x={labelPos.x}
+                    y={labelPos.y}
+                    transform={`rotate(${textRotate.toFixed(2)} ${labelPos.x.toFixed(2)} ${labelPos.y.toFixed(2)})`}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    fill="#fff9f2"
+                    fontSize={fontSize}
+                    fontWeight={700}
+                    letterSpacing="0.03em"
+                    style={{ textShadow: "0 1px 4px rgba(10,4,18,0.85)" }}
+                  >
+                    {lines.map((line, lineIdx) => (
+                      <tspan
+                        key={lineIdx}
+                        x={labelPos.x}
+                        dy={lineIdx === 0 ? startOffsetY : lineHeight}
+                      >
+                        {line}
+                      </tspan>
+                    ))}
+                  </text>
+                </g>
+              );
+            })}
+
+            <circle cx={180} cy={180} r={165} fill="none" stroke="rgba(232,200,120,0.45)" strokeWidth={1.5} />
+          </svg>
+
+          <div className="pointer-events-none absolute left-1/2 top-1/2 grid size-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-gold/60 bg-night/95 shadow-[0_0_24px_rgba(11,4,20,0.9)]">
             <Sparkles className="size-5 text-gold" aria-hidden="true" />
           </div>
         </motion.div>
@@ -1059,17 +1191,29 @@ function Roulette({ config }: { config: RouletteConfig }) {
         {spinning ? "Girando…" : result ? "Girar otra vez" : "Girar la ruleta"}
       </button>
 
-      <div aria-live="polite" className="min-h-[3rem]">
+      <div aria-live="polite" className="min-h-[4rem]">
         {result && (
-          <motion.p
+          <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            className="mt-4 text-sm text-lilac/85"
+            className="mx-auto mt-5 max-w-md rounded-2xl border border-gold/35 bg-gold/[0.08] px-5 py-4"
           >
-            <span className="text-[9px] font-bold uppercase tracking-[0.24em] text-gold/80">Te tocó</span>
-            <br />
-            <span className="display text-2xl text-white">{result}</span>
-          </motion.p>
+            <span className="text-[9px] font-bold uppercase tracking-[0.24em] text-gold/85">
+              Te tocó
+            </span>
+            <p className="display mt-1 text-2xl text-white">{result}</p>
+            {whatsappUrl && (
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-gold mt-4"
+              >
+                <MessageCircle className="size-4" aria-hidden="true" />
+                Reclamar por WhatsApp
+              </a>
+            )}
+          </motion.div>
         )}
       </div>
     </div>
@@ -1133,70 +1277,86 @@ function Puzzle({ config, seedKey }: { config: PuzzleConfig; seedKey: string }) 
     shufflePuzzle(size, size === 3 ? 60 : 140, seedFromString(seedKey)),
   );
   const [moves, setMoves] = useState(0);
+  const [inspectFull, setInspectFull] = useState(false);
+  const { triggerFromEvent } = useStarBurst();
 
   const shuffle = () => {
     setTiles(
       shufflePuzzle(size, size === 3 ? 60 : 140, Math.floor(Math.random() * 2 ** 31)),
     );
     setMoves(0);
+    setInspectFull(false);
   };
 
   const solved = isSolvedPuzzle(tiles);
   const blank = tiles.indexOf(size * size - 1);
 
-  const move = (index: number) => {
+  const move = (index: number, event: React.MouseEvent<HTMLButtonElement>) => {
     if (solved) return;
     if (!neighborsOf(blank, size).includes(index)) return;
-    setTiles((previous) => {
-      const next = [...previous];
-      [next[blank], next[index]] = [next[index], next[blank]];
-      return next;
-    });
+    const next = [...tiles];
+    [next[blank], next[index]] = [next[index], next[blank]];
+    setTiles(next);
     setMoves((value) => value + 1);
+    if (isSolvedPuzzle(next)) {
+      triggerFromEvent(event, "grand");
+    }
   };
 
   return (
     <div>
       <div className="relative mx-auto max-w-md">
-        <div
-          className="grid aspect-square gap-1 rounded-2xl border border-white/10 bg-black/30 p-1.5"
-          style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}
-          role="group"
-          aria-label="Rompecabezas deslizante"
-        >
-          {tiles.map((value, index) => {
-            const isBlank = value === size * size - 1;
-            const row = Math.floor(value / size);
-            const col = value % size;
-            return (
-              <button
-                key={index}
-                type="button"
-                onClick={() => move(index)}
-                disabled={isBlank}
-                aria-label={isBlank ? "Espacio vacío" : `Mover pieza ${value + 1}`}
-                className={cn(
-                  "relative overflow-hidden rounded-lg transition-transform duration-200",
-                  isBlank
-                    ? "border border-dashed border-white/[0.06] bg-night/30"
-                    : "border border-white/10 hover:scale-[0.98]",
-                )}
-                style={
-                  isBlank
-                    ? undefined
-                    : {
-                        backgroundImage: `url("${config.media.src}")`,
-                        backgroundSize: `${size * 100}% ${size * 100}%`,
-                        backgroundPosition: `${(col / (size - 1)) * 100}% ${(row / (size - 1)) * 100}%`,
-                      }
-                }
-              />
-            );
-          })}
-        </div>
+        {solved && inspectFull ? (
+          <div className="relative aspect-square overflow-hidden rounded-2xl border border-gold/45 bg-black/30 shadow-gold">
+            <Image
+              src={config.media.src}
+              alt={config.media.alt || "Imagen completa del rompecabezas"}
+              fill
+              unoptimized
+              className="object-cover"
+            />
+          </div>
+        ) : (
+          <div
+            className="grid aspect-square gap-1 rounded-2xl border border-white/10 bg-black/30 p-1.5"
+            style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}
+            role="group"
+            aria-label="Rompecabezas deslizante"
+          >
+            {tiles.map((value, index) => {
+              const isBlank = value === size * size - 1;
+              const row = Math.floor(value / size);
+              const col = value % size;
+              return (
+                <button
+                  key={index}
+                  type="button"
+                  onClick={(event) => move(index, event)}
+                  disabled={isBlank}
+                  aria-label={isBlank ? "Espacio vacío" : `Mover pieza ${value + 1}`}
+                  className={cn(
+                    "relative overflow-hidden rounded-lg transition-transform duration-200",
+                    isBlank
+                      ? "border border-dashed border-white/[0.06] bg-night/30"
+                      : "border border-white/10 hover:scale-[0.98]",
+                  )}
+                  style={
+                    isBlank
+                      ? undefined
+                      : {
+                          backgroundImage: `url("${config.media.src}")`,
+                          backgroundSize: `${size * 100}% ${size * 100}%`,
+                          backgroundPosition: `${(col / (size - 1)) * 100}% ${(row / (size - 1)) * 100}%`,
+                        }
+                  }
+                />
+              );
+            })}
+          </div>
+        )}
 
         <AnimatePresence>
-          {solved && (
+          {solved && !inspectFull && (
             <motion.div
               initial={{ opacity: 0, scale: 0.97 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -1206,25 +1366,44 @@ function Puzzle({ config, seedKey }: { config: PuzzleConfig; seedKey: string }) 
               <div>
                 <Trophy className="mx-auto size-8 text-gold" aria-hidden="true" />
                 <p className="display mt-3 text-2xl text-white">¡Lo lograste!</p>
-                <p className="mt-1 text-sm text-lavender/65">{config.caption || "Cada pieza encontró su lugar."}</p>
+                <p className="mt-1 text-sm text-lavender/75">{config.caption || "Cada pieza encontró su lugar."}</p>
+                <button
+                  type="button"
+                  onClick={() => setInspectFull(true)}
+                  className="btn btn-gold mt-4 px-4 py-2 text-[10px]"
+                >
+                  <Sparkles className="size-3.5" aria-hidden="true" />
+                  Ver imagen completa
+                </button>
               </div>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
 
-      <div className="mt-4 flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.18em] text-lavender/45">
+      <div className="mt-4 flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.18em] text-lavender/55">
         <span>{moves} movimientos</span>
-        <button
-          type="button"
-          onClick={shuffle}
-          className="inline-flex items-center gap-2 transition hover:text-lavender"
-        >
-          <RotateCcw className="size-3" aria-hidden="true" /> Mezclar
-        </button>
+        <div className="flex items-center gap-3">
+          {solved && inspectFull && (
+            <button
+              type="button"
+              onClick={() => setInspectFull(false)}
+              className="text-gold transition hover:opacity-80"
+            >
+              Ver mensaje
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={shuffle}
+            className="inline-flex items-center gap-2 transition hover:text-lavender"
+          >
+            <RotateCcw className="size-3" aria-hidden="true" /> Mezclar
+          </button>
+        </div>
       </div>
-      {config.caption && !solved && (
-        <p className="mt-2 text-center text-xs italic text-lavender/50">{config.caption}</p>
+      {config.caption && (!solved || inspectFull) && (
+        <p className="mt-2 text-center text-xs italic text-lavender/65">{config.caption}</p>
       )}
     </div>
   );
@@ -1252,7 +1431,9 @@ export function ExperienceBlock({
         {experience.type === "question" && <Question config={experience} />}
         {experience.type === "coupon" && <Coupon config={experience} seedKey={content.id} />}
         {experience.type === "reveal" && <Reveal config={experience} />}
-        {experience.type === "roulette" && <Roulette config={experience} />}
+        {experience.type === "roulette" && (
+          <Roulette config={experience} seedKey={content.id} />
+        )}
         {experience.type === "puzzle" && (
           <Puzzle config={experience} seedKey={content.id} />
         )}

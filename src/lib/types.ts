@@ -110,6 +110,7 @@ export type ResolvedExperience =
       type: "roulette";
       message?: string;
       prizes: string[];
+      whatsappPhone?: string;
     }
   | {
       type: "puzzle";
@@ -146,7 +147,7 @@ export type DayContent =
       kind: "video";
       title: string | null;
       body: string;
-      provider: "youtube" | "vimeo" | "file";
+      provider: "youtube" | "vimeo" | "tiktok" | "file";
       embedUrl?: string;
       src?: string;
       poster?: string;

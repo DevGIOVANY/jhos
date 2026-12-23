@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { spotifyEmbedUrl, vimeoEmbedUrl, youtubeEmbedUrl } from "@/lib/embeds";
+import {
+  spotifyEmbedUrl,
+  tiktokEmbedUrl,
+  vimeoEmbedUrl,
+  youtubeEmbedUrl,
+} from "@/lib/embeds";
 
 describe("youtubeEmbedUrl", () => {
   it("convierte un enlace de watch", () => {
@@ -39,6 +44,28 @@ describe("vimeoEmbedUrl", () => {
 
   it("rechaza dominios ajenos", () => {
     expect(vimeoEmbedUrl("https://example.com/123456789")).toBeNull();
+  });
+});
+
+describe("tiktokEmbedUrl", () => {
+  it("convierte un enlace canónico de video", () => {
+    expect(
+      tiktokEmbedUrl("https://www.tiktok.com/@hablagood/video/7717276063658822930"),
+    ).toContain("/player/v1/7717276063658822930");
+  });
+
+  it("acepta enlaces embed y player", () => {
+    expect(tiktokEmbedUrl("https://www.tiktok.com/embed/v2/7717276063658822930")).toContain(
+      "/player/v1/7717276063658822930",
+    );
+    expect(tiktokEmbedUrl("https://www.tiktok.com/player/v1/7717276063658822930")).toContain(
+      "/player/v1/7717276063658822930",
+    );
+  });
+
+  it("rechaza dominios ajenos y enlaces cortos sin id", () => {
+    expect(tiktokEmbedUrl("https://example.com/@hablagood/video/7717276063658822930")).toBeNull();
+    expect(tiktokEmbedUrl("https://vt.tiktok.com/ZSGw2e3U3/")).toBeNull();
   });
 });
 

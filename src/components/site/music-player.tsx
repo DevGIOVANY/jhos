@@ -1,6 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   ChevronDown,
@@ -87,6 +95,84 @@ const MUSIC_BOX_NOTES: readonly number[] = [
 
 type PlayMode = "musicbox" | "youtube";
 
+type MusicContextValue = {
+  suppressed: boolean;
+  acquireSuppression: () => void;
+  releaseSuppression: () => void;
+  pauseForActiveMedia: () => void;
+};
+
+const MusicContext = createContext<MusicContextValue>({
+  suppressed: false,
+  acquireSuppression: () => {},
+  releaseSuppression: () => {},
+  pauseForActiveMedia: () => {},
+});
+
+export function useBackgroundMusic() {
+  return useContext(MusicContext);
+}
+
+export function MusicProvider({ children }: { children: React.ReactNode }) {
+  const [suppressCount, setSuppressCount] = useState(0);
+  const [manualOverride, setManualOverride] = useState(false);
+
+  const acquireSuppression = useCallback(() => {
+    setSuppressCount((count) => count + 1);
+    setManualOverride(false);
+  }, []);
+
+  const releaseSuppression = useCallback(() => {
+    setSuppressCount((count) => Math.max(0, count - 1));
+    setManualOverride(false);
+  }, []);
+
+  const pauseForActiveMedia = useCallback(() => {
+    setManualOverride(false);
+  }, []);
+
+  const suppressed = suppressCount > 0 && !manualOverride;
+
+  const value = useMemo(
+    () => ({
+      suppressed,
+      acquireSuppression,
+      releaseSuppression,
+      pauseForActiveMedia,
+      setManualOverride,
+    }),
+    [acquireSuppression, pauseForActiveMedia, releaseSuppression, suppressed],
+  );
+
+  return (
+    <InternalMusicContext.Provider value={value}>
+      <MusicContext.Provider
+        value={{ suppressed, acquireSuppression, releaseSuppression, pauseForActiveMedia }}
+      >
+        {children}
+      </MusicContext.Provider>
+    </InternalMusicContext.Provider>
+  );
+}
+
+const InternalMusicContext = createContext<
+  (MusicContextValue & { setManualOverride: (value: boolean) => void }) | null
+>(null);
+
+export function BackgroundAudioSuppressor({ active }: { active: boolean }) {
+  const { acquireSuppression, releaseSuppression } = useBackgroundMusic();
+
+  useEffect(() => {
+    if (!active) return;
+    acquireSuppression();
+    return () => {
+      releaseSuppression();
+    };
+  }, [acquireSuppression, active, releaseSuppression]);
+
+  return null;
+}
+
 function createShuffledQueue(excludeIndex: number): number[] {
   const indices = BTS_TRACKS.map((_, i) => i).filter((i) => i !== excludeIndex);
   for (let i = indices.length - 1; i > 0; i -= 1) {
@@ -97,6 +183,9 @@ function createShuffledQueue(excludeIndex: number): number[] {
 }
 
 export function MusicPlayer() {
+  const musicControl = useContext(InternalMusicContext);
+  const suppressed = musicControl?.suppressed ?? false;
+
   const [ready, setReady] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [mode, setMode] = useState<PlayMode>("youtube");
@@ -105,7 +194,10 @@ export function MusicPlayer() {
   const [playing, setPlaying] = useState(true);
   const [muted, setMuted] = useState(false);
   const [ytActive, setYtActive] = useState(false);
+  const [initialAutoplay, setInitialAutoplay] = useState(true);
   const reduceMotion = useReducedMotion();
+
+  const effectivePlaying = playing && !suppressed;
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const historyRef = useRef<number[]>([]);
@@ -114,7 +206,8 @@ export function MusicPlayer() {
   const consecutiveErrorsRef = useRef(0);
   const trackIndexRef = useRef(0);
   const shuffleRef = useRef(true);
-  const playingRef = useRef(true);
+  const effectivePlayingRef = useRef(effectivePlaying);
+  const suppressedRef = useRef(suppressed);
   const modeRef = useRef<PlayMode>("youtube");
   const mutedRef = useRef(false);
 
@@ -134,8 +227,12 @@ export function MusicPlayer() {
   }, [shuffle]);
 
   useEffect(() => {
-    playingRef.current = playing;
-  }, [playing]);
+    effectivePlayingRef.current = effectivePlaying;
+  }, [effectivePlaying]);
+
+  useEffect(() => {
+    suppressedRef.current = suppressed;
+  }, [suppressed]);
 
   useEffect(() => {
     modeRef.current = mode;
@@ -152,6 +249,7 @@ export function MusicPlayer() {
       shuffleQueueRef.current = createShuffledQueue(initial);
       trackIndexRef.current = initial;
       setTrackIndex(initial);
+      setInitialAutoplay(!suppressedRef.current);
       setReady(true);
     }, 0);
     return () => window.clearTimeout(timer);
@@ -244,6 +342,12 @@ export function MusicPlayer() {
 
       if (playerState === 1) {
         consecutiveErrorsRef.current = 0;
+        if (!effectivePlayingRef.current) {
+          ytPlayingRef.current = false;
+          setYtActive(false);
+          postYouTubeCommand("pauseVideo");
+          return;
+        }
         ytPlayingRef.current = true;
         setYtActive(true);
       } else if (playerState === 2 || playerState === -1 || playerState === 5) {
@@ -252,7 +356,7 @@ export function MusicPlayer() {
       } else if (playerState === 0) {
         ytPlayingRef.current = false;
         setYtActive(false);
-        if (playingRef.current) {
+        if (effectivePlayingRef.current) {
           advanceTrack("next");
         }
       }
@@ -260,14 +364,14 @@ export function MusicPlayer() {
 
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [advanceTrack]);
+  }, [advanceTrack, postYouTubeCommand]);
 
   // Desbloquea el audio automático al primer toque/clic/tecla si el navegador lo bloqueó al cargar
   useEffect(() => {
     if (!ready) return;
 
     const unlock = () => {
-      if (!playingRef.current) return;
+      if (!effectivePlayingRef.current) return;
       if (modeRef.current === "youtube") {
         if (!ytPlayingRef.current) {
           if (!mutedRef.current) postYouTubeCommand("unMute");
@@ -287,16 +391,16 @@ export function MusicPlayer() {
     };
   }, [postYouTubeCommand, ready]);
 
-  // Sincroniza play/pause y mute en YouTube cuando el usuario usa los botones
+  // Sincroniza play/pause y mute en YouTube cuando cambia el estado o entra en un día con audio
   useEffect(() => {
     if (!ready || mode !== "youtube") return;
-    if (playing) {
+    if (effectivePlaying) {
       if (!muted) postYouTubeCommand("unMute");
       postYouTubeCommand("playVideo");
     } else {
       postYouTubeCommand("pauseVideo");
     }
-  }, [mode, muted, playing, postYouTubeCommand, ready]);
+  }, [effectivePlaying, mode, muted, postYouTubeCommand, ready]);
 
   useEffect(() => {
     if (!ready || mode !== "youtube") return;
@@ -387,7 +491,7 @@ export function MusicPlayer() {
   }, [muted]);
 
   useEffect(() => {
-    if (ready && playing && mode === "musicbox") {
+    if (ready && effectivePlaying && mode === "musicbox") {
       startMusicBox();
     } else {
       stopMusicBox();
@@ -395,7 +499,7 @@ export function MusicPlayer() {
     return () => {
       stopMusicBox();
     };
-  }, [mode, playing, ready, startMusicBox, stopMusicBox]);
+  }, [effectivePlaying, mode, ready, startMusicBox, stopMusicBox]);
 
   useEffect(() => {
     return () => {
@@ -416,17 +520,24 @@ export function MusicPlayer() {
     );
     postYouTubeCommand("addEventListener", ["onStateChange"]);
     postYouTubeCommand("addEventListener", ["onError"]);
-    if (playingRef.current) {
+    if (effectivePlayingRef.current) {
       if (!mutedRef.current) postYouTubeCommand("unMute");
       postYouTubeCommand("playVideo");
+    } else {
+      postYouTubeCommand("pauseVideo");
     }
   };
 
   const togglePlay = () => {
+    if (suppressed) {
+      musicControl?.setManualOverride(true);
+      setPlaying(true);
+      return;
+    }
     setPlaying((prev) => !prev);
   };
 
-  const youtubeSrc = `https://www.youtube-nocookie.com/embed/${track.youtubeId}?autoplay=1&enablejsapi=1&rel=0&modestbranding=1&playsinline=1`;
+  const youtubeSrc = `https://www.youtube-nocookie.com/embed/${track.youtubeId}?autoplay=${initialAutoplay ? 1 : 0}&enablejsapi=1&rel=0&modestbranding=1&playsinline=1`;
 
   return (
     <div className="fixed bottom-4 left-4 z-[60] max-w-[calc(100vw-2rem)] sm:bottom-6 sm:left-6">
@@ -473,10 +584,17 @@ export function MusicPlayer() {
               </div>
             </div>
 
+            {suppressed && (
+              <p className="mt-2.5 rounded-xl border border-gold/25 bg-gold/[0.08] px-3 py-2 text-[11px] leading-snug text-gold/90">
+                En pausa automática porque este día incluye video o música propia.
+              </p>
+            )}
+
             <div className="mt-3 grid grid-cols-2 gap-1.5 rounded-xl bg-black/25 p-1">
               <button
                 type="button"
                 onClick={() => {
+                  musicControl?.setManualOverride(true);
                   setMode("youtube");
                   setPlaying(true);
                 }}
@@ -492,6 +610,7 @@ export function MusicPlayer() {
               <button
                 type="button"
                 onClick={() => {
+                  musicControl?.setManualOverride(true);
                   setMode("musicbox");
                   setPlaying(true);
                 }}
@@ -530,6 +649,7 @@ export function MusicPlayer() {
                   <button
                     type="button"
                     onClick={() => {
+                      musicControl?.setManualOverride(true);
                       setMode("youtube");
                       advanceTrack("prev");
                     }}
@@ -541,10 +661,10 @@ export function MusicPlayer() {
                   <button
                     type="button"
                     onClick={togglePlay}
-                    aria-label={playing ? "Pausar música" : "Reproducir música"}
+                    aria-label={effectivePlaying ? "Pausar música" : "Reproducir música"}
                     className="grid size-10 place-items-center rounded-full border border-gold/45 bg-gradient-to-br from-purple to-deep text-gold shadow-gold transition hover:scale-105"
                   >
-                    {playing ? (
+                    {effectivePlaying ? (
                       <Pause className="size-4" aria-hidden="true" />
                     ) : (
                       <Play className="size-4 translate-x-0.5" aria-hidden="true" />
@@ -553,6 +673,7 @@ export function MusicPlayer() {
                   <button
                     type="button"
                     onClick={() => {
+                      musicControl?.setManualOverride(true);
                       setMode("youtube");
                       advanceTrack("next");
                     }}
@@ -569,6 +690,7 @@ export function MusicPlayer() {
                       key={item.id}
                       type="button"
                       onClick={() => {
+                        musicControl?.setManualOverride(true);
                         historyRef.current = [...historyRef.current.slice(-14), trackIndex];
                         setTrackIndex(index);
                         setPlaying(true);
@@ -596,7 +718,7 @@ export function MusicPlayer() {
                   onClick={togglePlay}
                   className="btn btn-gold mt-3 px-4 py-1.5 text-[10px]"
                 >
-                  {playing ? (
+                  {effectivePlaying ? (
                     <>
                       <Pause className="size-3.5" aria-hidden="true" /> Pausar melodía
                     </>
@@ -639,15 +761,15 @@ export function MusicPlayer() {
         <button
           type="button"
           onClick={togglePlay}
-          aria-label={playing ? "Pausar música de fondo" : "Reproducir música BTS de fondo"}
+          aria-label={effectivePlaying ? "Pausar música de fondo" : "Reproducir música BTS de fondo"}
           className={cn(
             "grid size-8 place-items-center rounded-full border transition",
-            playing
+            effectivePlaying
               ? "border-gold/55 bg-gold/20 text-gold shadow-gold"
               : "border-lavender/30 bg-purple/40 text-cream hover:border-gold/50",
           )}
         >
-          {playing ? (
+          {effectivePlaying ? (
             <Pause className="size-3.5" aria-hidden="true" />
           ) : (
             <Music2 className="size-3.5" aria-hidden="true" />
@@ -661,17 +783,19 @@ export function MusicPlayer() {
           className="flex items-center gap-2 text-left"
         >
           <span className="max-w-[9.5rem] truncate text-[11px] font-semibold text-cream sm:max-w-[11.5rem]">
-            {mode === "musicbox"
-              ? playing
-                ? "Cajita navideña ♪"
-                : "Música navideña"
-              : playing
-                ? ytActive
-                  ? `${track.title} ♪`
-                  : `${track.title} · listo`
-                : "Música en pausa"}
+            {suppressed
+              ? "En pausa · audio del día"
+              : mode === "musicbox"
+                ? effectivePlaying
+                  ? "Cajita navideña ♪"
+                  : "Música navideña"
+                : effectivePlaying
+                  ? ytActive
+                    ? `${track.title} ♪`
+                    : `${track.title} · listo`
+                  : "Música en pausa"}
           </span>
-          {shuffle && mode === "youtube" && (
+          {shuffle && mode === "youtube" && !suppressed && (
             <Shuffle className="size-3 shrink-0 text-gold/80" aria-hidden="true" />
           )}
           {expanded ? (

@@ -1,9 +1,13 @@
+"use client";
+
 import { Play } from "lucide-react";
 
+import { useBackgroundMusic } from "@/components/site/music-player";
 import { RichText } from "@/components/ui/rich-text";
 import type { DayContent } from "@/lib/types";
 
 export function VideoBlock({ content }: { content: Extract<DayContent, { kind: "video" }> }) {
+  const { pauseForActiveMedia } = useBackgroundMusic();
   const isVertical = content.provider === "tiktok";
   return (
     <article className="relative">
@@ -33,6 +37,7 @@ export function VideoBlock({ content }: { content: Extract<DayContent, { kind: "
             controls
             playsInline
             preload="metadata"
+            onPlay={pauseForActiveMedia}
             className="aspect-video w-full rounded-[1.35rem] bg-black object-contain"
           >
             Tu navegador no puede reproducir este video.

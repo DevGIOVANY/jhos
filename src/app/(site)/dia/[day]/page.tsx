@@ -6,9 +6,11 @@ import { ArrowLeft, ArrowRight, CalendarDays, LockKeyhole, Sparkles } from "luci
 import { ContentBlocks } from "@/components/day/content-blocks";
 import { Countdown } from "@/components/site/countdown";
 import { GiftReveal } from "@/components/site/gift-reveal";
+import { BackgroundAudioSuppressor } from "@/components/site/music-player";
 import { FadeIn } from "@/components/ui/fade-in";
 import { SetupNotice } from "@/components/site/setup-notice";
 import { getPublicDay } from "@/lib/data/public";
+import { hasAudioContent } from "@/lib/day-audio";
 import { isServiceRoleConfigured } from "@/lib/env";
 import { formatDateLong } from "@/lib/dates";
 
@@ -119,9 +121,11 @@ export default async function DayPage({ params }: DayPageProps) {
   }
 
   const { day: publicDay, contents } = data;
+  const suppressBackgroundAudio = hasAudioContent(contents);
 
   return (
     <div className="relative mx-auto w-full max-w-3xl px-5 pb-20 pt-4 sm:px-8 sm:pt-8">
+      {suppressBackgroundAudio && <BackgroundAudioSuppressor active />}
       <FadeIn>
         <div className="flex items-center justify-between gap-3">
           <Link
